@@ -47,10 +47,10 @@ namespace Inventory_Management_System.Features.Sales.Command.CreateSale
             {
                 item.RuleFor(i => i.ProductVariantId).GreaterThan(0).WithMessage("ProductVariantId is required.");
                 item.RuleFor(i => i.Quantity).GreaterThan(0).WithMessage("Quantity must be greater than 0.");
-                // A typed price must be above 0: selling for nothing is done with a discount, which shows.
-                item.RuleFor(i => i.UnitPrice).GreaterThan(0)
+                // A typed price may be 0: a free gift is sold as a 0-price line. Negatives are not allowed.
+                item.RuleFor(i => i.UnitPrice).GreaterThanOrEqualTo(0)
                     .When(i => i.UnitPrice.HasValue)
-                    .WithMessage("UnitPrice must be greater than 0.");
+                    .WithMessage("UnitPrice must be 0 or greater.");
                 item.RuleFor(i => i.UnitPrice).Money();
                 item.RuleFor(i => i.WarrantyDays).GreaterThanOrEqualTo(0)
                     .When(i => i.WarrantyDays.HasValue)
