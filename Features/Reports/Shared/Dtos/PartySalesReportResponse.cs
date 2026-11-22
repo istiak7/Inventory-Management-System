@@ -17,6 +17,7 @@ namespace Inventory_Management_System.Features.Reports.Shared.Dtos
         decimal DiscountAmount,
         decimal TaxAmount,
         decimal TotalAmount,
+        decimal PurchaseCost,
         decimal PaidAmount,
         decimal DueAmount,
         int ReturnAdjustmentCount,
@@ -31,6 +32,7 @@ namespace Inventory_Management_System.Features.Reports.Shared.Dtos
         decimal TotalDiscount,
         decimal TotalTax,
         decimal TotalSales,
+        decimal TotalPurchaseCost,
         decimal TotalPaid,
         decimal TotalDue,
         decimal ReturnAdjustmentAmount

@@ -39,6 +39,10 @@ namespace Inventory_Management_System.Features.Reports.Queries.GetPartySalesRepo
                 var totalDiscount = await query.SumAsync(s => (decimal?)s.DiscountAmount, cancellationToken) ?? 0m;
                 var totalTax = await query.SumAsync(s => (decimal?)s.TaxAmount, cancellationToken) ?? 0m;
                 var totalSales = await query.SumAsync(s => (decimal?)s.TotalAmount, cancellationToken) ?? 0m;
+                var totalPurchaseCost = await query
+                    .SelectMany(s => s.SaleDetails)
+                    .Where(d => d.Status == SaleLineStatus.Completed && d.IsActive != (int)EntityStatus.Deleted)
+                    .SumAsync(d => (decimal?)(d.UnitCost * d.Quantity), cancellationToken) ?? 0m;
                 var totalPaid = await query.SumAsync(s => (decimal?)s.PaidAmount, cancellationToken) ?? 0m;
                 var totalDue = await query.SumAsync(s => (decimal?)s.DueAmount, cancellationToken) ?? 0m;
 
@@ -68,6 +72,12 @@ namespace Inventory_Management_System.Features.Reports.Queries.GetPartySalesRepo
                         s.DiscountAmount,
                         s.TaxAmount,
                         s.TotalAmount,
+                        // Purchase cost of this invoice: the supplier unit price snapshotted onto
+                        // each line at sale time (UnitCost), summed over its completed lines.
+                        PurchaseCost = s.SaleDetails
+                            .Where(d => d.Status == SaleLineStatus.Completed
+                                     && d.IsActive != (int)EntityStatus.Deleted)
+                            .Sum(d => (decimal?)(d.UnitCost * d.Quantity)) ?? 0m,
                         s.PaidAmount,
                         s.DueAmount,
                         s.Remarks,
@@ -109,6 +119,7 @@ namespace Inventory_Management_System.Features.Reports.Queries.GetPartySalesRepo
                         s.DiscountAmount,
                         s.TaxAmount,
                         s.TotalAmount,
+                        s.PurchaseCost,
                         s.PaidAmount,
                         s.DueAmount,
                         s.AdjustmentCount,
@@ -127,6 +138,7 @@ namespace Inventory_Management_System.Features.Reports.Queries.GetPartySalesRepo
                         totalDiscount,
                         totalTax,
                         totalSales,
+                        totalPurchaseCost,
                         totalPaid,
                         totalDue,
                         totalAdjustment),
