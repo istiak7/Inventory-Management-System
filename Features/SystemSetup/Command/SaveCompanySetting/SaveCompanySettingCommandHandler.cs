@@ -16,11 +16,25 @@ namespace Inventory_Management_System.Features.SystemSetup.Command.SaveCompanySe
         {
             try
             {
-                // One company per installation: update the existing row, or create it the first time.
-                var company = await _db.CompanySettings.OrderBy(c => c.Id).FirstOrDefaultAsync(cancellationToken);
+                // A branch override must point at a real branch; the global default (null) always allowed.
+                if (request.BranchId is int branchId &&
+                    !await _db.Branches.AnyAsync(b => b.Id == branchId, cancellationToken))
+                {
+                    return new Result
+                    {
+                        IsSuccess = false,
+                        StatusCode = 404,
+                        Status = "Error",
+                        Message = "The selected branch was not found."
+                    };
+                }
+
+                // One row per branch (plus one global default): update the matching row, or create it the first time.
+                var company = await _db.CompanySettings
+                    .FirstOrDefaultAsync(c => c.BranchId == request.BranchId, cancellationToken);
                 var isNew = company is null;
 
-                company ??= new CompanySetting { Name = string.Empty, CreatedAt = DateTime.UtcNow };
+                company ??= new CompanySetting { Name = string.Empty, BranchId = request.BranchId, CreatedAt = DateTime.UtcNow };
                 company.Name = request.Name.Trim();
                 company.Tagline = Clean(request.Tagline);
                 company.Address = NormalizeLines(request.Address);

@@ -8,9 +8,10 @@ namespace Inventory_Management_System.Features.SystemSetup.Queries.GetCompanySet
         public void MapEndpoint(IEndpointRouteBuilder app)
         {
             // Every logged-in user prints invoices, so every logged-in user may read the letterhead.
-            app.MapGet("/get-company-setting", async (IMediator mediator) =>
+            // Optional ?branchId=5 returns that branch's company info, or the default if it has none.
+            app.MapGet("/get-company-setting", async (IMediator mediator, int? branchId) =>
             {
-                var result = await mediator.Send(new GetCompanySettingQuery());
+                var result = await mediator.Send(new GetCompanySettingQuery(branchId));
                 return Results.Ok(result);
             }).WithTags("SystemSetup").RequireAuthorization();
         }
