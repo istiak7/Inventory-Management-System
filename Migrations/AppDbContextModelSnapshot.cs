@@ -321,6 +321,9 @@ namespace Inventory_Management_System.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<int?>("BranchId")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -342,8 +345,7 @@ namespace Inventory_Management_System.Migrations
 
                     b.Property<string>("LogoUrl")
                         .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
+                        .HasColumnType("text");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -357,8 +359,7 @@ namespace Inventory_Management_System.Migrations
 
                     b.Property<string>("QrUrl")
                         .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
+                        .HasColumnType("text");
 
                     b.Property<string>("Tagline")
                         .IsRequired()
@@ -377,6 +378,10 @@ namespace Inventory_Management_System.Migrations
                         .HasColumnType("character varying(200)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("BranchId")
+                        .IsUnique()
+                        .HasFilter("\"BranchId\" IS NOT NULL");
 
                     b.ToTable("CompanySettings");
                 });
@@ -3231,6 +3236,16 @@ namespace Inventory_Management_System.Migrations
                         .IsRequired();
 
                     b.Navigation("Module");
+                });
+
+            modelBuilder.Entity("Inventory_Management_System.Entities.CompanySetting", b =>
+                {
+                    b.HasOne("Inventory_Management_System.Entities.Branch", "Branch")
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("Branch");
                 });
 
             modelBuilder.Entity("Inventory_Management_System.Entities.Customer", b =>
