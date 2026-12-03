@@ -501,6 +501,9 @@ namespace Inventory_Management_System.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<int?>("ReversalOfId")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime>("UpDatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -512,6 +515,8 @@ namespace Inventory_Management_System.Migrations
                     b.HasIndex("BranchId");
 
                     b.HasIndex("CustomerId");
+
+                    b.HasIndex("ReversalOfId");
 
                     b.ToTable("CustomerPayments");
                 });
@@ -3272,9 +3277,16 @@ namespace Inventory_Management_System.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Inventory_Management_System.Entities.CustomerPayment", "ReversalOf")
+                        .WithMany()
+                        .HasForeignKey("ReversalOfId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Branch");
 
                     b.Navigation("Customer");
+
+                    b.Navigation("ReversalOf");
                 });
 
             modelBuilder.Entity("Inventory_Management_System.Entities.CustomerSale", b =>

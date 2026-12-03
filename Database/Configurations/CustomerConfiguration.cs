@@ -123,6 +123,8 @@ namespace Inventory_Management_System.Database.Configurations
             builder.Property(p => p.PaymentMethod).IsRequired().HasMaxLength(50);
             builder.Property(p => p.Amount).HasPrecision(18, 2);
             builder.Property(p => p.Remarks).HasMaxLength(500);   
+            // A "Reversal" payment points at the cash receipt it takes back (see SaleReceiptReversal).
+            builder.HasOne(p => p.ReversalOf).WithMany().HasForeignKey(p => p.ReversalOfId).OnDelete(DeleteBehavior.Restrict);
 
             builder.HasOne(p => p.Customer)
                    .WithMany(c => c.CustomerPayments)

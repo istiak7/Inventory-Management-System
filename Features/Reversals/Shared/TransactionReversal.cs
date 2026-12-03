@@ -58,11 +58,13 @@ namespace Inventory_Management_System.Features.Reversals.Shared
         {
             if (amount <= 0) return 0m;
 
+            // A reversed receipt's reversal counts against the receipt (see SaleReceiptReversal),
+            // so a receipt that was taken back is never released as if it were real money.
             var net = (await db.SaleCustomerPayments.IgnoreQueryFilters()
                     .Where(a => a.SaleId == sale.Id
                                 && a.CustomerPayment.PaymentMethod != PartySettlement.PaymentMethod
                                 && a.CustomerPayment.PaymentMethod != RefundMethod)
-                    .GroupBy(a => a.CustomerPaymentId)
+                    .GroupBy(a => a.CustomerPayment.ReversalOfId ?? a.CustomerPaymentId)
                     .Select(g => new { PaymentId = g.Key, Amount = g.Sum(a => a.Amount) })
                     .ToListAsync(cancellationToken))
                 .Where(x => x.Amount > 0)

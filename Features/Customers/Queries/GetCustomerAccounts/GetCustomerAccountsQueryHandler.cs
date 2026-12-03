@@ -36,9 +36,9 @@ namespace Inventory_Management_System.Features.Customers.Queries.GetCustomerAcco
                             - (c.CustomerTransactions.Where(t => t.TransactionType == "SaleCancel").Sum(t => (decimal?)t.Debit) ?? 0m)
                             - (c.CustomerTransactions.Where(t => t.TransactionType == "Return").Sum(t => (decimal?)(t.Debit - t.Credit)) ?? 0m)
                             + (c.CustomerTransactions.Where(t => t.TransactionType == "SaleEdit").Sum(t => (decimal?)(t.Credit - t.Debit)) ?? 0m),
-                        // Settled = paid: cash payments plus cross-ledger adjustments (net of reversals).
+                        // Settled = paid: cash payments plus cross-ledger adjustments (net of refunds, reversed receipts and settlement reversals).
                         TotalPayments = (c.CustomerTransactions.Where(t => t.TransactionType == "Payment" || t.TransactionType == "Adjustment").Sum(t => (decimal?)t.Debit) ?? 0m)
-                            - (c.CustomerTransactions.Where(t => t.TransactionType == "Refund" || t.TransactionType == "Adjustment").Sum(t => (decimal?)t.Credit) ?? 0m),
+                            - (c.CustomerTransactions.Where(t => t.TransactionType == "Refund" || t.TransactionType == "PaymentReversal" || t.TransactionType == "Adjustment").Sum(t => (decimal?)t.Credit) ?? 0m),
                         Receivable = (c.CustomerTransactions.Sum(t => (decimal?)t.Credit) ?? 0m)
                             - (c.CustomerTransactions.Sum(t => (decimal?)t.Debit) ?? 0m),
                         Payable = c.Supplier == null
