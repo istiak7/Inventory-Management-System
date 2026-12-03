@@ -51,6 +51,10 @@ namespace Inventory_Management_System.Database
             ("MenuActionRoutes.ProductUnitsView", "/products", "view", [UomList]),
             ("MenuActionRoutes.ProductUnitsCreate", "/products", "create", [UomList]),
             ("MenuActionRoutes.ProductUnitsUpdate", "/products", "update", [UomList]),
+            // Scan a serial number on the sale screen before picking a product.
+            ("MenuActionRoutes.SaleSerialLookupCreate", "/sales", "create", [SerialLookup]),
+            ("MenuActionRoutes.SaleSerialLookupEdit", "/sales", "edit", [SerialLookup]),
+            ("MenuActionRoutes.QuotationSerialLookup", "/quotations", "convert", [SerialLookup]),
         ];
 
         // Whole actions added to an existing page after MenuActionDefaults.v1 had already run
@@ -58,7 +62,7 @@ namespace Inventory_Management_System.Database
         // action, and an admin ticks them for other roles in Users & Roles.
         private static readonly (string SeedName, string MenuRoute, string Name, string Code, string[] ApiRoutes)[] ActionAdditions =
         [
-            ("MenuActionAdded.SaleEdit", "/sales", "Edit Invoice", "edit", [EditSale, ProductSearch, "GET /get-available-serials"]),
+            ("MenuActionAdded.SaleEdit", "/sales", "Edit Invoice", "edit", [EditSale, ProductSearch, "GET /get-available-serials", SerialLookup]),
             ("MenuActionAdded.PurchaseEdit", "/purchases", "Edit Approved Purchase", "edit", [EditPurchase, ProductSearch, "POST /check-serial-numbers"]),
             ("MenuActionAdded.SaleCancel", "/sales", "Delete Invoice", "cancel", [CancelSale]),
             ("MenuActionAdded.PurchaseCancel", "/purchases", "Delete Approved Purchase", "cancel", [CancelPurchase]),
@@ -74,6 +78,7 @@ namespace Inventory_Management_System.Database
         ];
 
         private const string UomList = "GET /get-all-units-of-measure";
+        private const string SerialLookup = "GET /find-sale-serial";
         private const string CancelSale = "POST /cancel-sale/{id:int}";
         private const string CancelPurchase = "POST /cancel-purchase-order/{id:int}";
         private const string EditSale = "PUT /edit-sale/{id:int}";
@@ -128,7 +133,7 @@ namespace Inventory_Management_System.Database
                 Step("Change Status", "status", "sales.manage", "POST /change-quotation-status/{id:int}"),
                 // Makes the sale, so it also needs what the New Sale form reads.
                 Step("Convert to Invoice", "convert", "sales.manage", "POST /convert-quotation-to-sale/{id:int}",
-                    QuotationById, ProductSearch, "GET /get-available-serials", Branches),
+                    QuotationById, ProductSearch, "GET /get-available-serials", SerialLookup, Branches),
             ],
             ["view", "create", "update", "print", "status", "convert"]),
             // The Reports home page. It calls no API of its own (each report keeps its own
@@ -248,14 +253,14 @@ namespace Inventory_Management_System.Database
             [
                 View("sales.view", "GET /get-all-sales", "GET /get-sale/{id:int}", "GET /get-invoice-customer-ledger",
                     SaleChallan, SaleEdits, Branches),
-                Create("sales.manage", "POST /create-sale", ProductSearch, "GET /get-available-serials",
+                Create("sales.manage", "POST /create-sale", ProductSearch, "GET /get-available-serials", SerialLookup,
                     "GET /get-customer-by-phone", Customers, Branches),
                 // Money and stock are committed when a sale is made; only its remark can change.
                 // Goods coming back go through Sales Return (/sales-returns).
                 Step("Update Remarks", "update", "sales.manage", "PUT /update-sale-remarks/{id:int}"),
                 // Changing a completed invoice (lines, prices, discount, tax): stock, payments and
                 // cross-ledger settlement are adjusted with it. Admin only until an admin grants it.
-                Step("Edit Invoice", "edit", "admin", EditSale, ProductSearch, "GET /get-available-serials"),
+                Step("Edit Invoice", "edit", "admin", EditSale, ProductSearch, "GET /get-available-serials", SerialLookup),
                 // Deleting a completed invoice cancels it: stock, receivable and settlement are
                 // reversed, the record stays. Admin only until an admin grants it.
                 Step("Delete Invoice", "cancel", "admin", CancelSale),
