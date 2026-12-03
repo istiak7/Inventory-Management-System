@@ -14,6 +14,9 @@ namespace Inventory_Management_System.Database
         private const string PosRoute = "/pos";
         private const string PosSettingsRoute = "/pos-settings";
         private const string PosModuleSeedName = "MenuModule.Pos";
+        private const string PosSettingsSeedName = "MenuModule.PosSettingsInAdmin";
+        private const string AdminModuleName = "Admin Panel";
+        private const string ConfigurationFolderName = "Configuration";
 
         private sealed record Item(
             string Name,
@@ -83,9 +86,8 @@ namespace Inventory_Management_System.Database
             (PosModuleName, PosModuleIcon, PosSubmoduleName,
             [
                 Page("POS", PosRoute, "Store", "sales.view"),
-                Page("POS Settings", PosSettingsRoute, "Settings", "admin"),
             ]),
-            ("Admin Panel", "ShieldCheck", "Administration",
+            (AdminModuleName, "ShieldCheck", "Administration",
             [
                 // "admin" = admins only (no permission grants it).
                 Folder("System Setup", "",
@@ -93,8 +95,9 @@ namespace Inventory_Management_System.Database
                     Page("Submodule", "/submodule", "Layers", "admin"),
                     Page("Menu", "/menu", "ListTree", "admin"),
                     Page("Menu Action", "/menu-action", "MousePointerClick", "admin")),
-                Folder("Configuration", "",
-                    Page("Company Setup", "/company-setup", "Building2", "admin")),
+                Folder(ConfigurationFolderName, "",
+                    Page("Company Setup", "/company-setup", "Building2", "admin"),
+                    Page("POS Settings", PosSettingsRoute, "Settings", "admin")),
                 Folder("System", "",
                     Page("Users & Roles", "/users", "ShieldCheck", "admin"),
                     Page("Settings", "/settings", "Settings")),
@@ -121,15 +124,15 @@ namespace Inventory_Management_System.Database
             await db.SaveChangesAsync(cancellationToken);
         }
 
-        // Databases made before POS was its own module have the POS page under Sales and POS
-        // Settings under Admin Panel > Configuration. This moves both into a "POS" module, once
-        // (SeedHistory). The menus keep their ids, so their actions and every role's grants stay.
+        // Databases made before POS was its own module have the POS page under Sales. This moves it
+        // into a "POS" module, once (SeedHistory). POS Settings stays in Admin Panel > Configuration.
+        // The menu keeps its id, so its actions and every role's grants stay.
         public static async Task MovePosToOwnModuleAsync(AppDbContext db, ILogger logger, CancellationToken cancellationToken)
         {
             if (await db.SeedHistory.AnyAsync(s => s.Name == PosModuleSeedName, cancellationToken)) return;
 
             const int active = (int)Entities.Common.EntityConstant.EntityStatus.Active;
-            string[] routes = [PosRoute, PosSettingsRoute];
+            string[] routes = [PosRoute];
             var pages = await db.AppMenus
                 .Include(m => m.Submodule).ThenInclude(s => s.Module)
                 .Where(m => m.IsActive == active && routes.Contains(m.FrontendRoute))
@@ -163,17 +166,55 @@ namespace Inventory_Management_System.Database
                     page.Submodule = submodule;
                     page.ParentId = null;
                     page.Parent = null;
-                    var isTill = page.FrontendRoute == PosRoute;
-                    page.MenuOrder = isTill ? 1 : 2;
+                    page.MenuOrder = 1;
                     // Top-level pages show an icon; under the Sales folder the POS page had none.
-                    if (isTill) page.Icon = "Store";
-                    else page.Icon = "Settings";
+                    page.Icon = "Store";
                 }
             }
 
             db.SeedHistory.Add(new SeedHistory { Name = PosModuleSeedName, CreatedAt = DateTime.UtcNow });
             await db.SaveChangesAsync(cancellationToken);
             logger.LogInformation("Menu module seed {SeedName}: {Count} page(s) moved to the POS module", PosModuleSeedName, toMove.Count);
+        }
+
+        // POS Settings belongs in Admin Panel > Configuration. A database where it was put in the
+        // POS module gets it moved back, once (SeedHistory). The menu keeps its id and its actions.
+        public static async Task MovePosSettingsToAdminAsync(AppDbContext db, ILogger logger, CancellationToken cancellationToken)
+        {
+            if (await db.SeedHistory.AnyAsync(s => s.Name == PosSettingsSeedName, cancellationToken)) return;
+
+            const int active = (int)Entities.Common.EntityConstant.EntityStatus.Active;
+            var page = await db.AppMenus
+                .Include(m => m.Submodule).ThenInclude(s => s.Module)
+                .FirstOrDefaultAsync(m => m.IsActive == active && m.FrontendRoute == PosSettingsRoute, cancellationToken);
+
+            var moved = false;
+            if (page != null && page.Submodule.Module.Name != AdminModuleName)
+            {
+                var folder = await db.AppMenus
+                    .Include(m => m.Submodule)
+                    .Where(m => m.IsActive == active && m.Name == ConfigurationFolderName
+                        && m.Submodule.IsActive == active && m.Submodule.Module.IsActive == active
+                        && m.Submodule.Module.Name == AdminModuleName)
+                    .OrderBy(m => m.Id)
+                    .FirstOrDefaultAsync(cancellationToken);
+
+                // No Configuration folder (the admin changed the menus): leave the page where it is.
+                if (folder != null)
+                {
+                    var last = await db.AppMenus
+                        .Where(m => m.ParentId == folder.Id)
+                        .MaxAsync(m => (int?)m.MenuOrder, cancellationToken) ?? 0;
+                    page.Submodule = folder.Submodule;
+                    page.Parent = folder;
+                    page.MenuOrder = last + 1;
+                    moved = true;
+                }
+            }
+
+            db.SeedHistory.Add(new SeedHistory { Name = PosSettingsSeedName, CreatedAt = DateTime.UtcNow });
+            await db.SaveChangesAsync(cancellationToken);
+            logger.LogInformation("Menu module seed {SeedName}: POS Settings moved to Admin Panel = {Moved}", PosSettingsSeedName, moved);
         }
 
         private static AppMenu ToMenu(Item item, int order, AppSubmodule submodule, AppMenu? parent)

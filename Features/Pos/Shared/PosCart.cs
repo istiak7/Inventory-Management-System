@@ -34,6 +34,8 @@ namespace Inventory_Management_System.Features.Pos.Shared
         public int? Id { get; set; }
         public string Name { get; set; } = string.Empty;
         public string PhoneNumber { get; set; } = string.Empty;
+        // A new customer to be registered as a credit customer / supplier.
+        public bool IsCreditParty { get; set; }
     }
 
     public static class PosCartJson

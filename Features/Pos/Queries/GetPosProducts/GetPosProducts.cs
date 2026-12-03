@@ -58,7 +58,11 @@ namespace Inventory_Management_System.Features.Pos.Queries.GetPosProducts
 
                 if (string.IsNullOrEmpty(term))
                 {
-                    query = query.OrderBy(v => v.Product.ProductName).ThenBy(v => v.Id);
+                    // What can be sold right now comes first; out-of-stock products follow.
+                    query = query
+                        .OrderByDescending(v => v.Stocks.Any(s => s.BranchId == branchId && s.CurrentStock > 0))
+                        .ThenBy(v => v.Product.ProductName)
+                        .ThenBy(v => v.Id);
                 }
                 else
                 {
@@ -68,7 +72,8 @@ namespace Inventory_Management_System.Features.Pos.Queries.GetPosProducts
                                  || EF.Functions.ILike(v.Product.ProductName, prefix, @"\")
                                  || EF.Functions.ILike(v.SKU, prefix, @"\")
                                  || EF.Functions.ILike(v.Barcode, prefix, @"\"))
-                        .OrderByDescending(v => v.SearchVector.Rank(EF.Functions.WebSearchToTsQuery(SearchConfig, term)))
+                        .OrderByDescending(v => v.Stocks.Any(s => s.BranchId == branchId && s.CurrentStock > 0))
+                        .ThenByDescending(v => v.SearchVector.Rank(EF.Functions.WebSearchToTsQuery(SearchConfig, term)))
                         .ThenBy(v => v.Id);
                 }
 

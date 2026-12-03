@@ -46,6 +46,8 @@ namespace Inventory_Management_System.Features.Pos.Command.CreatePosSale
     {
         public string Name { get; set; } = string.Empty;
         public string PhoneNumber { get; set; } = string.Empty;
+        // "Credit customer / supplier": also gets a linked supplier, as on the Sales page.
+        public bool IsCreditParty { get; set; }
     }
 
     public class PosSaleItemRequest

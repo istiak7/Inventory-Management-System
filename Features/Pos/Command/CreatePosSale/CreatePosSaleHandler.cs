@@ -182,6 +182,7 @@ namespace Inventory_Management_System.Features.Pos.Command.CreatePosSale
                     {
                         Name = request.Customer.Name.Trim(),
                         PhoneNumber = request.Customer.PhoneNumber,
+                        IsCreditParty = request.Customer.IsCreditParty,
                     },
                     BranchId = request.BranchId,
                     SaleDate = saleDate,
