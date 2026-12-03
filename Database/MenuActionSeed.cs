@@ -103,7 +103,34 @@ namespace Inventory_Management_System.Database
         private sealed record PageAddition(
             string SeedName, string Route, string Name, string SiblingRoute, string Permission,
             ActionDef[] Actions, string[] SalesmanCodes,
-            bool InsertBefore = false, string[]? ShareWithRolesOn = null);
+            bool InsertBefore = false, string[]? ShareWithRolesOn = null, string Icon = "");
+
+        // POS (Features/Pos). The same lists serve new databases (Defaults) and existing ones
+        // (PageAdditions).
+        private static ActionDef[] PosActions() =>
+        [
+            // Opening the till: settings, the product grid, scanning, customers and the
+            // letterhead the receipt prints.
+            View("sales.view", "GET /get-pos-settings", "GET /get-pos-products", "GET /find-pos-item",
+                "GET /get-all-categories", "GET /get-customer-by-phone", "GET /get-company-setting",
+                Customers, Branches),
+            Step("Complete Sale", "create", "sales.manage", "POST /create-pos-sale", "GET /get-available-serials"),
+            Step("Hold Sale", "hold", "sales.manage", "POST /hold-pos-sale"),
+            Step("Resume Held Sale", "resume", "sales.manage", "GET /get-pos-held-sales"),
+            Step("Cancel Sale", "cancel", "sales.manage", "DELETE /delete-pos-held-sale/{id:int}"),
+            // No API route of its own: create-pos-sale checks this action when a price is
+            // changed or a discount is given. Admin only until an admin grants it.
+            Step("Give Discount", "discount", "admin"),
+        ];
+
+        private static ActionDef[] PosSettingsActions() =>
+        [
+            View("admin", "GET /get-pos-settings", Customers, Branches),
+            Update("admin", "PUT /save-pos-settings"),
+        ];
+
+        // What the Salesman role gets on the POS page: everything except giving discounts.
+        private static readonly string[] PosSalesmanCodes = ["view", "create", "hold", "resume", "cancel"];
 
         // The report pages the Report Center links to.
         private static readonly string[] ReportPages =
@@ -163,6 +190,13 @@ namespace Inventory_Management_System.Database
                 Step("Cancel Return", "cancel", "purchases.manage", "POST /cancel-purchase-return/{id:int}"),
             ],
             [], ShareWithRolesOn: ["/purchases"]),
+            // The POS till, first in the Sales menu. The Salesman role may sell, hold, resume and
+            // cancel; discounts and every other role are granted by an admin.
+            new("MenuPage.Pos", "/pos", "POS", "/sales", "sales.view",
+                PosActions(), PosSalesmanCodes, InsertBefore: true),
+            // Admin Panel > Configuration > POS Settings. Admins only.
+            new("MenuPage.PosSettings", "/pos-settings", "POS Settings", "/company-setup", "admin",
+                PosSettingsActions(), [], Icon: "Store"),
         ];
 
         private static readonly Dictionary<string, ActionDef[]> Defaults = new(StringComparer.OrdinalIgnoreCase)
@@ -265,6 +299,8 @@ namespace Inventory_Management_System.Database
                 // reversed, the record stays. Admin only until an admin grants it.
                 Step("Delete Invoice", "cancel", "admin", CancelSale),
             ],
+            ["/pos"] = PosActions(),
+            ["/pos-settings"] = PosSettingsActions(),
             ["/customers"] =
             [
                 View("customers.view", Customers, "GET /get-customer-by-phone"),
@@ -442,6 +478,7 @@ namespace Inventory_Management_System.Database
             ("/products", ["view"]),
             ("/inventory", ["view"]),
             ("/sales", ["view", "create", "update"]),
+            ("/pos", PosSalesmanCodes),
             ("/customers", ["view", "create", "update"]),
             ("/customers/ledger", ["view"]),
             ("/customers/accounts", ["view", "payment"]),
@@ -587,6 +624,7 @@ namespace Inventory_Management_System.Database
                         Name = page.Name,
                         FrontendRoute = page.Route,
                         Permission = page.Permission,
+                        Icon = page.Icon,
                         IsLeaf = true,
                         MenuOrder = order,
                         SubmoduleId = sibling.SubmoduleId,

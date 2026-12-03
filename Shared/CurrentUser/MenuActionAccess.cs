@@ -129,8 +129,13 @@ namespace Inventory_Management_System.Shared.CurrentUser
             // Only actions of menus that are still in use count.
             var actions = await db.AppMenuActions.AsNoTracking()
                 .Where(a => a.IsActive == active && a.Menu.IsActive == active)
-                .Select(a => new { a.Id, a.ApiRoutes })
+                .Select(a => new { a.Id, a.ApiRoutes, a.ComponentCode, PageRoute = a.Menu.FrontendRoute })
                 .ToListAsync(cancellationToken);
+
+            // "page route|action code" -> the actions with that code on that page.
+            var actionsByPageCode = actions
+                .GroupBy(a => PageCodeKey(a.PageRoute, a.ComponentCode), StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.Select(a => a.Id).ToHashSet(), StringComparer.OrdinalIgnoreCase);
 
             var actionsByRoute = new Dictionary<string, HashSet<int>>(StringComparer.OrdinalIgnoreCase);
             foreach (var action in actions)
@@ -156,12 +161,27 @@ namespace Inventory_Management_System.Shared.CurrentUser
                 .GroupBy(g => g.RoleId)
                 .ToDictionary(g => g.Key, g => g.Select(x => x.MenuActionId).ToHashSet());
 
-            return new Snapshot(actionsByRoute, actionsByRole);
+            return new Snapshot(actionsByRoute, actionsByRole, actionsByPageCode);
+        }
+
+        private static string PageCodeKey(string pageRoute, string actionCode) =>
+            $"{pageRoute.Trim()}|{actionCode.Trim()}";
+
+        // True when the role was given the action with this code on this page (e.g. "/pos",
+        // "discount"). For rules that are not a single API route, such as "may give a discount".
+        // Admins are not looked at here: check ICurrentUser.IsAdmin first.
+        public async Task<bool> RoleHasActionAsync(
+            int? roleId, string pageRoute, string actionCode, CancellationToken cancellationToken = default)
+        {
+            var snapshot = await GetAsync(cancellationToken);
+            return snapshot.ActionsByPageCode.TryGetValue(PageCodeKey(pageRoute, actionCode), out var ids)
+                && snapshot.ActionsOf(roleId).Overlaps(ids);
         }
 
         public sealed record Snapshot(
             IReadOnlyDictionary<string, HashSet<int>> ActionsByRoute,
-            IReadOnlyDictionary<int, HashSet<int>> ActionsByRole)
+            IReadOnlyDictionary<int, HashSet<int>> ActionsByRole,
+            IReadOnlyDictionary<string, HashSet<int>> ActionsByPageCode)
         {
             public IReadOnlySet<int> ActionsOf(int? roleId) =>
                 roleId is int id && ActionsByRole.TryGetValue(id, out var ids) ? ids : new HashSet<int>();
