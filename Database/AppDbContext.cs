@@ -277,6 +277,9 @@ namespace Inventory_Management_System.Database
         public DbSet<CompanySetting> CompanySettings { get; set; }
         public DbSet<PosSetting> PosSettings { get; set; }
         public DbSet<PosHeldSale> PosHeldSales { get; set; }
+        public DbSet<BarcodeSetting> BarcodeSettings { get; set; }
+        public DbSet<LabelTemplate> LabelTemplates { get; set; }
+        public DbSet<LabelPrintJob> LabelPrintJobs { get; set; }
         public DbSet<AppModule> AppModules { get; set; }
         public DbSet<AppSubmodule> AppSubmodules { get; set; }
         public DbSet<AppMenu> AppMenus { get; set; }

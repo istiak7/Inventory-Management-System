@@ -58,6 +58,10 @@ namespace Inventory_Management_System.Database
                 await MenuActionSeed.RemoveActionsAsync(db, logger, cancellationToken);
             }
 
+            // Barcode module: the first label templates (once) and the index that keeps barcodes unique.
+            await BarcodeSeed.SeedTemplatesAsync(db, cancellationToken);
+            await BarcodeSeed.EnsureUniqueIndexAsync(db, logger, cancellationToken);
+
             // Existing suppliers get their linked customer rows (once only).
             if (logger is not null)
                 await PartyLinkSeed.SeedAsync(db, logger, cancellationToken);

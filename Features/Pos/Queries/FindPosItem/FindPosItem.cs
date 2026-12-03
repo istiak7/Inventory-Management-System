@@ -1,4 +1,5 @@
 using Inventory_Management_System.Database;
+using Inventory_Management_System.Features.Barcodes.Shared;
 using Inventory_Management_System.Features.Pos.Shared;
 using Inventory_Management_System.Features.Sales.Queries.FindSaleSerial;
 using Inventory_Management_System.Shared;
@@ -36,23 +37,15 @@ namespace Inventory_Management_System.Features.Pos.Queries.FindPosItem
                 if (!settings.EnableBarcodeScan)
                     return Error(400, "Barcode scanning is turned off in POS Settings.");
 
-                // Scanners and typists differ in letter case.
-                var lowered = code.ToLower();
-                var matches = await _db.ProductVariants.AsNoTracking().Sellable()
-                    .Where(v => v.Barcode.ToLower() == lowered || v.SKU.ToLower() == lowered)
-                    .Select(v => new { v.Id, IsBarcode = v.Barcode.ToLower() == lowered })
-                    .Take(5)
-                    .ToListAsync(cancellationToken);
-
-                // A barcode match wins over a SKU match that happens to share the same text.
-                var barcodeMatches = matches.Where(m => m.IsBarcode).ToList();
-                var candidates = barcodeMatches.Count > 0 ? barcodeMatches : matches;
+                // The same lookup the sale screen uses: any letter case, barcode before SKU, and
+                // a UPC-A barcode found whether the scanner sends 12 or 13 digits.
+                var candidates = await BarcodeStore.FindVariantIdsAsync(_db, code, cancellationToken);
 
                 if (candidates.Count > 1)
                     return Error(409, $"'{code}' matches more than one product. Search by name and pick the right one.");
 
                 if (candidates.Count == 1)
-                    return Found(await LoadProductAsync(candidates[0].Id, request.BranchId, cancellationToken), null, null);
+                    return Found(await LoadProductAsync(candidates[0], request.BranchId, cancellationToken), null, null);
 
                 // Not a barcode or SKU: try it as a serial number, with the sale screen's own rule
                 // (in stock at this warehouse), so the message explains why a unit cannot be sold.

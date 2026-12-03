@@ -1,4 +1,6 @@
+using Inventory_Management_System.Database;
 using Inventory_Management_System.Entities;
+using Inventory_Management_System.Features.Barcodes.Shared;
 using Inventory_Management_System.Features.Categories.Shared.Repository;
 using Inventory_Management_System.Features.Products.Shared.Dtos;
 using Inventory_Management_System.Features.Products.Shared.Repository;
@@ -12,6 +14,7 @@ namespace Inventory_Management_System.Features.Products.Command.CreateProductVar
         IProductRepository _productRepository,
         IBaseRepository<ProductVariant> _variantRepository,
         IProductSubCategoryRepository _subCategoryRepository,
+        AppDbContext _db,
         ILogger<CreateProductVariantCommandHandler> _logger
     ) : IRequestHandler<CreateProductVariantCommand, Result>
     {
@@ -34,13 +37,18 @@ namespace Inventory_Management_System.Features.Products.Command.CreateProductVar
             if (existing is not null)
                 return new Result { IsSuccess = false, StatusCode = 400, Status = "Error", Message = $"A variant with SKU '{sku}' already exists." };
 
+            // A typed barcode must be printable and not used by another product.
+            var (barcode, barcodeError) = await BarcodeStore.CheckManualAsync(_db, request.Barcode, 0, cancellationToken);
+            if (barcodeError is not null)
+                return new Result { IsSuccess = false, StatusCode = 400, Status = "Error", Message = barcodeError };
+
             try
             {
                 var variant = new ProductVariant
                 {
                     ProductId = product.Id,
                     SKU = sku,
-                    Barcode = request.Barcode ?? string.Empty,
+                    Barcode = barcode,
                     SellingPrice = request.SellingPrice,
                     IsSerialized = request.IsSerialized,
                     AttributesJson = string.IsNullOrWhiteSpace(request.AttributesJson) ? "{}" : request.AttributesJson,
@@ -49,6 +57,9 @@ namespace Inventory_Management_System.Features.Products.Command.CreateProductVar
 
                 await _variantRepository.AddAsync(variant, cancellationToken);
                 await _variantRepository.SaveChangesAsync(cancellationToken);
+
+                // No barcode typed: make one when Barcode Settings say so (needs the new id).
+                await BarcodeStore.AutoAssignAsync(_db, variant, _logger, cancellationToken);
 
                 var response = new ProductVariantResponse(
                     variant.Id, variant.ProductId, product.ProductName, variant.SKU, variant.Barcode,
