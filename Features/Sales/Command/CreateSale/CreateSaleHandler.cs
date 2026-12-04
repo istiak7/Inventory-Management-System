@@ -429,73 +429,10 @@ namespace Inventory_Management_System.Features.Sales.Command.CreateSale
             }
         }
 
-        private async Task<(Customer? Customer, Result? Error)> ResolveCustomerAsync(
+        private Task<(Customer? Customer, Result? Error)> ResolveCustomerAsync(
             CreateSaleCommand request,
             CancellationToken cancellationToken
-        )
-        {
-            if (request.CustomerId is > 0)
-            {
-                var existing = await _dbContext.Customers
-                    .FirstOrDefaultAsync(c => c.Id == request.CustomerId, cancellationToken);
-
-                return existing == null
-                    ? (null, new Result { IsSuccess = false, StatusCode = 404, Status = "Error", Message = "Customer not found." })
-                    : (existing, null);
-            }
-
-            if (request.Customer == null)
-                return (null, new Result { IsSuccess = false, StatusCode = 400, Status = "Error", Message = "Either CustomerId or Customer details are required." });
-
-            var phoneNumber = CustomerPhoneNumber.Normalize(request.Customer.PhoneNumber);
-            if (phoneNumber.Length < CustomerPhoneNumber.MinimumDigits)
-                return (null, new Result { IsSuccess = false, StatusCode = 400, Status = "Error", Message = $"Customer phone number must contain at least {CustomerPhoneNumber.MinimumDigits} digits." });
-
-            var byPhone = await _dbContext.Customers
-                .FirstOrDefaultAsync(c => c.PhoneNumber == phoneNumber, cancellationToken);
-            if (byPhone != null)
-                return (byPhone, null);
-
-            var customer = new Customer
-            {
-                Group = request.Customer.Group,
-                Name = request.Customer.Name.Trim(),
-                Description = request.Customer.Description,
-                PhoneNumber = phoneNumber,
-                Email = request.Customer.Email,
-                Address = request.Customer.Address,
-                NID = request.Customer.NID,
-                OpeningBalance = 0,
-                CreatedAt = DateTime.UtcNow,
-            };
-
-            await _dbContext.Customers.AddAsync(customer, cancellationToken);
-
-            var transaction = _dbContext.Database.CurrentTransaction;
-            const string savepoint = "before_customer_insert";
-            if (transaction != null)
-                await transaction.CreateSavepointAsync(savepoint, cancellationToken);
-
-            try
-            {
-                await _dbContext.SaveChangesAsync(cancellationToken);
-                return (customer, null);
-            }
-            catch (DbUpdateException ex) when (IsUniqueViolation(ex))
-            {
-                if (transaction != null)
-                    await transaction.RollbackToSavepointAsync(savepoint, cancellationToken);
-
-                _dbContext.Entry(customer).State = EntityState.Detached;
-
-                var winner = await _dbContext.Customers
-                    .FirstOrDefaultAsync(c => c.PhoneNumber == phoneNumber, cancellationToken);
-
-                return winner != null
-                    ? (winner, null)
-                    : (null, new Result { IsSuccess = false, StatusCode = 500, Status = "Error", Message = "Could not register the customer for this sale." });
-            }
-        }
+        ) => SaleCustomerResolver.ResolveAsync(_dbContext, request.CustomerId, request.Customer, cancellationToken);
 
         // A quotation can become a sale once, only when Accepted, and only for its own customer.
         private async Task<Result?> CheckQuotationAsync(

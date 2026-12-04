@@ -18,13 +18,15 @@ namespace Inventory_Management_System.Features.Quotations.Command.CreateQuotatio
     {
         public async Task<Result> Handle(CreateQuotationCommand request, CancellationToken cancellationToken)
         {
-            var customer = await _dbContext.Customers.FirstOrDefaultAsync(c => c.Id == request.CustomerId, cancellationToken);
-            if (customer == null)
-                return QuotationRules.Fail(404, "Customer not found.");
-
             await using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
             try
             {
+                // A customer on file, or a new one registered with this quotation (as on a sale).
+                // Inside the transaction: a quotation that fails to save leaves no customer behind.
+                var (customer, customerError) = await QuotationRules.ResolveCustomerAsync(_dbContext, request, cancellationToken);
+                if (customerError != null)
+                    return customerError;
+
                 var quotationDate = request.QuotationDate.HasValue
                     ? QuotationRules.ToStoredDate(request.QuotationDate.Value)
                     : QuotationRules.TodayStored;
@@ -36,7 +38,7 @@ namespace Inventory_Management_System.Features.Quotations.Command.CreateQuotatio
                         _dbContext.Quotations.Select(q => q.QuotationNumber),
                         $"QT-{quotationDate.Year}-",
                         cancellationToken),
-                    CustomerId = customer.Id,
+                    CustomerId = customer!.Id,
                     Customer = customer,
                     QuotationDate = quotationDate,
                     ValidUntil = QuotationRules.ToStoredDate(request.ValidUntil),

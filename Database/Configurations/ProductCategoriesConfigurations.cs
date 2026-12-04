@@ -1,3 +1,4 @@
+using Inventory_Management_System.Shared.Search;
 using Inventory_Management_System.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -13,6 +14,11 @@ namespace Inventory_Management_System.Database.Configurations
             builder.Property(pc => pc.Description).HasMaxLength(500);
             builder.Property(pc => pc.ImageUrl).HasMaxLength(200);
             builder.Property(pc => pc.Code).IsRequired().HasMaxLength(50);
+
+            builder.Property(pc => pc.SearchVector)
+                .HasColumnType("tsvector")
+                .HasComputedColumnSql(FullTextSearch.LookupVectorSql(nameof(ProductCategories.CategoryName), nameof(ProductCategories.Code), nameof(ProductCategories.Description)), stored: true);
+            builder.HasIndex(pc => pc.SearchVector).HasMethod("GIN");
         }
     }
     public class ProductSubCategoriesConfigurations : IEntityTypeConfiguration<ProductSubCategories>
@@ -24,6 +30,11 @@ namespace Inventory_Management_System.Database.Configurations
             builder.Property(psc => psc.Description).HasMaxLength(500);
             builder.Property(psc => psc.ImageUrl).HasMaxLength(200);
             builder.Property(psc => psc.Code).IsRequired().HasMaxLength(50);
+
+            builder.Property(psc => psc.SearchVector)
+                .HasColumnType("tsvector")
+                .HasComputedColumnSql(FullTextSearch.LookupVectorSql(nameof(ProductSubCategories.SubCategoryName), nameof(ProductSubCategories.Code), nameof(ProductSubCategories.Description)), stored: true);
+            builder.HasIndex(psc => psc.SearchVector).HasMethod("GIN");
             builder.HasOne(psc => psc.ProductCategories)
                    .WithMany(pc => pc.ProductSubCategories)
                    .HasForeignKey(psc => psc.ProductCategoryId)

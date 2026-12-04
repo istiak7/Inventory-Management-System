@@ -1,3 +1,4 @@
+using Inventory_Management_System.Shared.Search;
 using Inventory_Management_System.Database;
 using Inventory_Management_System.Entities;
 using Inventory_Management_System.Features.Products.Shared.Dtos;
@@ -12,7 +13,7 @@ namespace Inventory_Management_System.Features.Products.Shared.Repository
     {
         private readonly AppDbContext _context = context;
 
-        public Task<PagedResult<ProductResponse>> GetAllPagedAsync(
+        public async Task<PagedResult<ProductResponse>> GetAllPagedAsync(
             int pageNumber,
             int pageSize,
             string? search = null,
@@ -29,13 +30,29 @@ namespace Inventory_Management_System.Features.Products.Shared.Repository
             if (brandId is int b)
                 source = source.Where(p => p.BrandId == b);
 
-            if (!string.IsNullOrWhiteSpace(search))
+            var term = FullTextSearch.Normalize(search);
+            if (term is null)
+                return await Project(source).ToPagedResultAsync(pageNumber, pageSize, cancellationToken);
+
+            // Full-text search on the variants' GIN-indexed vector (product name, SKU, barcode,
+            // attribute values) - the same index the product pickers search - best match first.
+            if (FullTextSearch.PrefixQuery(term) is string tsQuery)
             {
-                var term = $"%{search.Trim()}%";
-                source = source.Where(p => EF.Functions.ILike(p.ProductName, term));
+                var found = await Select(source
+                        .Where(p => p.ProductVariants.Any(v =>
+                            v.SearchVector.Matches(EF.Functions.ToTsQuery(FullTextSearch.ProductConfig, tsQuery))))
+                        .OrderByDescending(p => p.ProductVariants.Max(v =>
+                            v.SearchVector.Rank(EF.Functions.ToTsQuery(FullTextSearch.ProductConfig, tsQuery))))
+                        .ThenBy(p => p.Id))
+                    .ToPagedResultAsync(pageNumber, pageSize, cancellationToken);
+
+                if (found.TotalCount > 0) return found;
             }
 
-            return Project(source).ToPagedResultAsync(pageNumber, pageSize, cancellationToken);
+            // No word starts with what was typed: fall back to "appears anywhere in the name".
+            var like = FullTextSearch.LikeContains(term);
+            return await Project(source.Where(p => EF.Functions.ILike(p.ProductName, like, FullTextSearch.LikeEscape)))
+                .ToPagedResultAsync(pageNumber, pageSize, cancellationToken);
         }
 
         public Task<PagedResult<ProductResponse>> GetBySubCategoryIdPagedAsync(
@@ -57,9 +74,11 @@ namespace Inventory_Management_System.Features.Products.Shared.Repository
                 .ToPagedResultAsync(pageNumber, pageSize, cancellationToken);
 
         private static IQueryable<ProductResponse> Project(IQueryable<Product> source) =>
-            source
+            Select(source.OrderBy(p => p.Id));
+
+        private static IQueryable<ProductResponse> Select(IQueryable<Product> ordered) =>
+            ordered
                 .AsNoTracking()
-                .OrderBy(p => p.Id)
                 .Select(p => new ProductResponse(
                     p.Id,
                     p.ProductName,

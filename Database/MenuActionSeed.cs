@@ -33,6 +33,7 @@ namespace Inventory_Management_System.Database
         // Lookups many screens need (the warehouse picker, party pickers, product search).
         private const string Branches = "GET /get-all-branches";
         private const string Customers = "GET /get-all-customers";
+        private const string CustomerByPhone = "GET /get-customer-by-phone";
         private const string Suppliers = "GET /get-all-suppliers";
         private const string ProductSearch = "GET /search-products";
         // The sale's printable delivery challan, opened from Sale Details beside the invoice.
@@ -59,6 +60,9 @@ namespace Inventory_Management_System.Database
             ("MenuActionRoutes.SaleItemLookupCreate", "/sales", "create", [SaleItemLookup]),
             ("MenuActionRoutes.SaleItemLookupEdit", "/sales", "edit", [SaleItemLookup]),
             ("MenuActionRoutes.QuotationItemLookup", "/quotations", "convert", [SaleItemLookup]),
+            // The quotation form checks the typed mobile number, like the sale form.
+            ("MenuActionRoutes.QuotationCustomerByPhoneCreate", "/quotations", "create", [CustomerByPhone]),
+            ("MenuActionRoutes.QuotationCustomerByPhoneUpdate", "/quotations", "update", [CustomerByPhone]),
         ];
 
         // Whole actions added to an existing page after MenuActionDefaults.v1 had already run
@@ -179,8 +183,9 @@ namespace Inventory_Management_System.Database
             new("MenuPage.PriceQuotation", "/quotations", "Price Quotation", "/sales", "sales.view",
             [
                 View("sales.view", QuotationList, QuotationById, Customers),
-                Create("sales.manage", "POST /create-quotation", ProductSearch, Customers),
-                Update("sales.manage", "PUT /update-quotation/{id:int}", QuotationById, ProductSearch, Customers),
+                // The form checks the typed mobile number, and registers a new customer with the quotation.
+                Create("sales.manage", "POST /create-quotation", ProductSearch, Customers, CustomerByPhone),
+                Update("sales.manage", "PUT /update-quotation/{id:int}", QuotationById, ProductSearch, Customers, CustomerByPhone),
                 Delete("sales.manage", "DELETE /delete-quotation/{id:int}"),
                 Step("Print / Download", "print", "sales.view", QuotationById),
                 Step("Change Status", "status", "sales.manage", "POST /change-quotation-status/{id:int}"),

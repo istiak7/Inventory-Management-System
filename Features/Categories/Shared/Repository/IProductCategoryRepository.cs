@@ -10,6 +10,7 @@ namespace Inventory_Management_System.Features.Categories.Shared.Repository
         Task<PagedResult<CategoryResponse>> GetAllPagedAsync(
             int pageNumber,
             int pageSize,
+            string? search = null,
             CancellationToken cancellationToken = default
         );
     }

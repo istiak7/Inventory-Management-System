@@ -18,6 +18,7 @@ namespace Inventory_Management_System.Features.Categories.Queries.GetAllCategori
                 var pagedResult = await _categoryRepository.GetAllPagedAsync(
                     request.PageNumber,
                     request.PageSize,
+                    request.Search,
                     cancellationToken);
 
                 return new Result

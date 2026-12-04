@@ -1,3 +1,4 @@
+using Inventory_Management_System.Shared.Search;
 using Inventory_Management_System.Database;
 using Inventory_Management_System.Shared;
 using Inventory_Management_System.Shared.Extensions.PaginationExtensions;
@@ -11,8 +12,6 @@ namespace Inventory_Management_System.Features.Products.Queries.SearchProducts
         ILogger<SearchProductsQueryHandler> _logger
     ) : IRequestHandler<SearchProductsQuery, Result>
     {
-        private const string SearchConfig = "english";
-
         public async Task<Result> Handle(SearchProductsQuery request, CancellationToken cancellationToken)
         {
             try
@@ -20,9 +19,7 @@ namespace Inventory_Management_System.Features.Products.Queries.SearchProducts
                 var pageNumber = Math.Max(request.PageNumber, 1);
                 var pageSize = Math.Clamp(request.PageSize, 1, SearchProductsValidator.MaxPageSize);
 
-                var term = request.Term?.Trim();
-                if (term?.Length > SearchProductsValidator.MaxTermLength)
-                    term = term[..SearchProductsValidator.MaxTermLength];
+                var term = FullTextSearch.Normalize(request.Term);
 
                 var query = _dbContext.ProductVariants.AsNoTracking();
 
@@ -53,7 +50,7 @@ namespace Inventory_Management_System.Features.Products.Queries.SearchProducts
 
                 IQueryable<SearchProductsResponse> projected;
 
-                if (string.IsNullOrWhiteSpace(term))
+                if (term is null)
                 {
                     projected = query
                         .OrderBy(v => v.ProductId).ThenBy(v => v.Id)
@@ -73,20 +70,21 @@ namespace Inventory_Management_System.Features.Products.Queries.SearchProducts
                 }
                 else
                 {
-                    var prefix = $"{EscapeLikePattern(term)}%";
+                    // Every word typed must start a word of the product (name, SKU, barcode,
+                    // attribute values), so "hp moni" already finds "HP 24 Monitor". The text
+                    // never matches the vector when it is all stop words or punctuation; the
+                    // handler then falls back to a plain "starts with" below.
+                    var tsQuery = FullTextSearch.PrefixQuery(term) ?? string.Empty;
 
                     projected = query
-                        .Where(v => v.SearchVector.Matches(EF.Functions.WebSearchToTsQuery(SearchConfig, term))
-                                 || EF.Functions.ILike(v.Product.ProductName, prefix, @"\")
-                                 || EF.Functions.ILike(v.SKU, prefix, @"\")
-                                 || EF.Functions.ILike(v.Barcode, prefix, @"\"))
+                        .Where(v => v.SearchVector.Matches(EF.Functions.ToTsQuery(FullTextSearch.ProductConfig, tsQuery)))
                         .OrderByDescending(v => v.SearchVector.Rank(
-                            EF.Functions.WebSearchToTsQuery(SearchConfig, term)))
+                            EF.Functions.ToTsQuery(FullTextSearch.ProductConfig, tsQuery)))
                         .ThenBy(v => v.Id)
                         .Select(v => new SearchProductsResponse(
                             v.Id, v.ProductId, v.Product.ProductName, v.SKU, v.Barcode,
                             v.SellingPrice, v.IsSerialized, v.AttributesJson,
-                            v.SearchVector.Rank(EF.Functions.WebSearchToTsQuery(SearchConfig, term)),
+                            v.SearchVector.Rank(EF.Functions.ToTsQuery(FullTextSearch.ProductConfig, tsQuery)),
                             branchId == null
                                 ? null
                                 : v.Stocks.Where(s => s.BranchId == branchId)
@@ -100,6 +98,33 @@ namespace Inventory_Management_System.Features.Products.Queries.SearchProducts
                 }
 
                 var pagedResult = await projected.ToPagedResultAsync(pageNumber, pageSize, cancellationToken);
+
+                if (term is not null && pagedResult.TotalCount == 0)
+                {
+                    // Nothing in the index (a stop word such as "the", or a word typed only as far
+                    // as a stem does not reach): the name, SKU or barcode starting with the text.
+                    var prefix = FullTextSearch.LikePrefix(term);
+
+                    pagedResult = await query
+                        .Where(v => EF.Functions.ILike(v.Product.ProductName, prefix, FullTextSearch.LikeEscape)
+                                 || EF.Functions.ILike(v.SKU, prefix, FullTextSearch.LikeEscape)
+                                 || EF.Functions.ILike(v.Barcode, prefix, FullTextSearch.LikeEscape))
+                        .OrderBy(v => v.Product.ProductName).ThenBy(v => v.Id)
+                        .Select(v => new SearchProductsResponse(
+                            v.Id, v.ProductId, v.Product.ProductName, v.SKU, v.Barcode,
+                            v.SellingPrice, v.IsSerialized, v.AttributesJson, 0f,
+                            branchId == null
+                                ? null
+                                : v.Stocks.Where(s => s.BranchId == branchId)
+                                          .Select(s => (int?)s.CurrentStock)
+                                          .FirstOrDefault() ?? 0,
+                            v.Product.ProductSubCategoryId,
+                            v.Product.ProductSubCategories.SubCategoryName,
+                            v.Product.BrandId,
+                            v.Product.Brand.Name,
+                            v.Product.UnitOfMeasure == null ? null : v.Product.UnitOfMeasure.ShortName))
+                        .ToPagedResultAsync(pageNumber, pageSize, cancellationToken);
+                }
 
                 return new Result
                 {
@@ -122,8 +147,5 @@ namespace Inventory_Management_System.Features.Products.Queries.SearchProducts
                 };
             }
         }
-
-        private static string EscapeLikePattern(string value) =>
-            value.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");
     }
 }

@@ -1,3 +1,5 @@
+using Inventory_Management_System.Entities;
+using Inventory_Management_System.Shared.Search;
 using Inventory_Management_System.Database;
 using Inventory_Management_System.Features.UnitsOfMeasure.Shared.Dtos;
 using Inventory_Management_System.Shared;
@@ -29,20 +31,42 @@ namespace Inventory_Management_System.Features.UnitsOfMeasure.Queries.GetAllUnit
                     case "inactive": query = query.Where(u => u.IsActive == inactive); break;
                 }
 
-                if (!string.IsNullOrWhiteSpace(request.Search))
-                {
-                    var term = $"%{request.Search.Trim()}%";
-                    query = query.Where(u => EF.Functions.ILike(u.Name, term) || EF.Functions.ILike(u.ShortName, term));
-                }
-
-                var paged = await query
-                    .OrderBy(u => u.Name)
-                    .Select(u => new UnitOfMeasureResponse(
+                IQueryable<UnitOfMeasureResponse> Project(IQueryable<UnitOfMeasure> source) =>
+                    source.Select(u => new UnitOfMeasureResponse(
                         u.Id, u.Name, u.ShortName, u.Description,
                         u.IsActive == active,
                         u.Products.Count(),
-                        u.CreatedAt))
-                    .ToPagedResultAsync(request.PageNumber, request.PageSize, cancellationToken);
+                        u.CreatedAt));
+
+                PagedResult<UnitOfMeasureResponse>? paged = null;
+                var term = FullTextSearch.Normalize(request.Search);
+
+                if (term is null)
+                {
+                    paged = await Project(query.OrderBy(u => u.Name))
+                        .ToPagedResultAsync(request.PageNumber, request.PageSize, cancellationToken);
+                }
+                else if (FullTextSearch.PrefixQuery(term) is string tsQuery)
+                {
+                    // Full-text search on the GIN-indexed vector (name, short name, description),
+                    // best match first.
+                    paged = await Project(query
+                            .Where(u => u.SearchVector.Matches(EF.Functions.ToTsQuery(FullTextSearch.LookupConfig, tsQuery)))
+                            .OrderByDescending(u => u.SearchVector.Rank(EF.Functions.ToTsQuery(FullTextSearch.LookupConfig, tsQuery)))
+                            .ThenBy(u => u.Name))
+                        .ToPagedResultAsync(request.PageNumber, request.PageSize, cancellationToken);
+                }
+
+                if (term is not null && (paged is null || paged.TotalCount == 0))
+                {
+                    // No word starts with what was typed: fall back to "appears anywhere in the name".
+                    var like = FullTextSearch.LikeContains(term);
+                    paged = await Project(query
+                            .Where(u => EF.Functions.ILike(u.Name, like, FullTextSearch.LikeEscape)
+                                     || EF.Functions.ILike(u.ShortName, like, FullTextSearch.LikeEscape))
+                            .OrderBy(u => u.Name))
+                        .ToPagedResultAsync(request.PageNumber, request.PageSize, cancellationToken);
+                }
 
                 return new Result
                 {

@@ -34,13 +34,14 @@ namespace Inventory_Management_System.Features.Quotations.Command.UpdateQuotatio
                 if (!QuotationRules.CanEdit(current))
                     return QuotationRules.Fail(400, $"A quotation that is {current} cannot be edited.");
 
-                if (quotation.CustomerId != request.CustomerId)
+                if (request.Customer != null || quotation.CustomerId != request.CustomerId)
                 {
-                    var customer = await _dbContext.Customers.FirstOrDefaultAsync(c => c.Id == request.CustomerId, cancellationToken);
-                    if (customer == null)
-                        return QuotationRules.Fail(404, "Customer not found.");
-                    quotation.Customer = customer;
-                    quotation.CustomerId = customer.Id;
+                    // Moved to another customer: one on file, or a new one registered now.
+                    var (customer, customerError) = await QuotationRules.ResolveCustomerAsync(_dbContext, request, cancellationToken);
+                    if (customerError != null)
+                        return customerError;
+                    quotation.Customer = customer!;
+                    quotation.CustomerId = customer!.Id;
                 }
 
                 if (request.QuotationDate.HasValue)

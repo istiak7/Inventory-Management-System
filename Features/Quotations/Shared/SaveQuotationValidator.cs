@@ -1,5 +1,6 @@
 using FluentValidation;
 using Inventory_Management_System.Features.Quotations.Shared.Dtos;
+using Inventory_Management_System.Features.Sales.Shared;
 using Inventory_Management_System.Shared;
 
 namespace Inventory_Management_System.Features.Quotations.Shared
@@ -9,7 +10,14 @@ namespace Inventory_Management_System.Features.Quotations.Shared
     {
         public SaveQuotationRules()
         {
-            RuleFor(x => x.CustomerId).GreaterThan(0).WithMessage("Customer is required.");
+            RuleFor(x => x)
+                .Must(x => (x.CustomerId > 0) ^ (x.Customer != null))
+                .WithName("CustomerId")
+                .WithMessage("Customer is required: choose one on file, or enter the new customer's details.");
+            // A new customer's details follow the sale's rules.
+            RuleFor(x => x.Customer!)
+                .SetValidator(new SaleCustomerRequestValidator())
+                .When(x => x.Customer != null);
             RuleFor(x => x.Items).NotEmpty().WithMessage("Add at least one product.");
 
             RuleFor(x => x.ValidUntil)

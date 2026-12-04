@@ -343,6 +343,12 @@ namespace Inventory_Management_System.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<NpgsqlTsVector>("SearchVector")
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("tsvector")
+                        .HasComputedColumnSql("setweight(to_tsvector('simple', coalesce(\"Name\", '')), 'A') || setweight(to_tsvector('simple', coalesce(\"Description\", '')), 'B')", true);
+
                     b.Property<DateTime>("UpDatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -350,6 +356,10 @@ namespace Inventory_Management_System.Migrations
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("SearchVector");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("SearchVector"), "GIN");
 
                     b.ToTable("Brands");
                 });
@@ -1535,6 +1545,12 @@ namespace Inventory_Management_System.Migrations
                     b.Property<int>("IsActive")
                         .HasColumnType("integer");
 
+                    b.Property<NpgsqlTsVector>("SearchVector")
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("tsvector")
+                        .HasComputedColumnSql("setweight(to_tsvector('simple', coalesce(\"CategoryName\", '')), 'A') || setweight(to_tsvector('simple', coalesce(\"Code\", '')), 'B') || setweight(to_tsvector('simple', coalesce(\"Description\", '')), 'B')", true);
+
                     b.Property<DateTime>("UpDatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -1542,6 +1558,10 @@ namespace Inventory_Management_System.Migrations
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("SearchVector");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("SearchVector"), "GIN");
 
                     b.ToTable("ProductCategories");
                 });
@@ -1651,6 +1671,12 @@ namespace Inventory_Management_System.Migrations
                     b.Property<int>("ProductCategoryId")
                         .HasColumnType("integer");
 
+                    b.Property<NpgsqlTsVector>("SearchVector")
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("tsvector")
+                        .HasComputedColumnSql("setweight(to_tsvector('simple', coalesce(\"SubCategoryName\", '')), 'A') || setweight(to_tsvector('simple', coalesce(\"Code\", '')), 'B') || setweight(to_tsvector('simple', coalesce(\"Description\", '')), 'B')", true);
+
                     b.Property<string>("SubCategoryName")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -1665,6 +1691,10 @@ namespace Inventory_Management_System.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ProductCategoryId");
+
+                    b.HasIndex("SearchVector");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("SearchVector"), "GIN");
 
                     b.ToTable("ProductSubCategories");
                 });
@@ -3331,6 +3361,12 @@ namespace Inventory_Management_System.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<NpgsqlTsVector>("SearchVector")
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("tsvector")
+                        .HasComputedColumnSql("setweight(to_tsvector('simple', coalesce(\"Name\", '')), 'A') || setweight(to_tsvector('simple', coalesce(\"ShortName\", '')), 'B') || setweight(to_tsvector('simple', coalesce(\"Description\", '')), 'B')", true);
+
                     b.Property<string>("ShortName")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -3346,6 +3382,10 @@ namespace Inventory_Management_System.Migrations
 
                     b.HasIndex("Name")
                         .IsUnique();
+
+                    b.HasIndex("SearchVector");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("SearchVector"), "GIN");
 
                     b.HasIndex("ShortName")
                         .IsUnique();

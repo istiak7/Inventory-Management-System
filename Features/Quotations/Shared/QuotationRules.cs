@@ -1,7 +1,9 @@
 using Inventory_Management_System.Database;
 using Inventory_Management_System.Entities;
 using Inventory_Management_System.Entities.Common;
+using Inventory_Management_System.Features.Parties.Shared;
 using Inventory_Management_System.Features.Quotations.Shared.Dtos;
+using Inventory_Management_System.Features.Sales.Shared;
 using Inventory_Management_System.Shared;
 using Microsoft.EntityFrameworkCore;
 
@@ -132,6 +134,28 @@ namespace Inventory_Management_System.Features.Quotations.Shared
             quotation.TaxAmount = taxAmount;
             quotation.TotalAmount = subTotal - discountAmount + taxAmount;
             return null;
+        }
+
+        // Who the quotation is for, exactly as a sale decides it: the customer with that id, or
+        // the new customer's details, registered now (by phone number, so never twice). "Credit
+        // customer / supplier" ticked for a new customer also gives them the linked supplier.
+        // Call inside the transaction that saves the quotation.
+        public static async Task<(Customer? Customer, Result? Error)> ResolveCustomerAsync(
+            AppDbContext dbContext, SaveQuotationRequest request, CancellationToken cancellationToken)
+        {
+            var (customer, error) = await SaleCustomerResolver.ResolveAsync(
+                dbContext, request.CustomerId, request.Customer, cancellationToken);
+            if (error != null)
+                return (null, error);
+
+            if (request.Customer?.IsCreditParty == true && customer!.SupplierId == null)
+            {
+                var (_, linkError) = await new PartyLink(dbContext).EnsureSupplierForCustomerAsync(customer, cancellationToken);
+                if (linkError != null)
+                    return (null, Fail(400, linkError));
+            }
+
+            return (customer, null);
         }
 
         public static string? CleanText(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

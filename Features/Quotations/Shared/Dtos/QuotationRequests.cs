@@ -1,9 +1,14 @@
+using Inventory_Management_System.Features.Sales.Shared.Dtos;
+
 namespace Inventory_Management_System.Features.Quotations.Shared.Dtos
 {
     // Body of create-quotation and update-quotation. The quotation number is always generated.
     public class SaveQuotationRequest
     {
+        // Exactly one of CustomerId / Customer, as on a sale: the id of a customer on file, or
+        // the details of a new one, who is registered together with the quotation.
         public int CustomerId { get; set; }
+        public SaleCustomerRequest? Customer { get; set; }
         // Date-only values ("2026-11-10"). QuotationDate defaults to today.
         public DateTime? QuotationDate { get; set; }
         public DateTime ValidUntil { get; set; }
