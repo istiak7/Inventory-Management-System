@@ -6,7 +6,10 @@ namespace Inventory_Management_System.Shared.CurrentUser
 {
     // The one authorization check every protected endpoint goes through.
     //
-    //   1. Admin / Super Admin   -> allowed (built-in full access).
+    //   0. Super Admin           -> allowed. A route that is only on actions of "Super Admin
+    //                               only" pages (System Setup -> Menu) -> nobody else, the
+    //                               Admin role included.
+    //   1. Admin                 -> allowed (built-in full access).
     //   2. Route is on a menu action (System Setup -> Menu Action)
     //                            -> allowed only if the user's role has one of those actions.
     //   3. Route is on no action -> the endpoint's own fixed rule decides, as before:
@@ -34,7 +37,7 @@ namespace Inventory_Management_System.Shared.CurrentUser
             var user = context.User;
             if (user.Identity?.IsAuthenticated != true) return; // answered with 401
 
-            if (user.IsAdmin())
+            if (user.IsSuperAdmin())
             {
                 context.Succeed(requirement);
                 return;
@@ -54,6 +57,21 @@ namespace Inventory_Management_System.Shared.CurrentUser
                 .Where(snapshot.ActionsByRoute.ContainsKey)
                 .SelectMany(r => snapshot.ActionsByRoute[r])
                 .ToHashSet();
+
+            // Actions of Super Admin only pages give nobody else anything. A route that only
+            // such pages use is therefore closed to every other role, the Admin role too; a
+            // route another page also uses stays open through that page.
+            if (managedBy.Count > 0)
+            {
+                managedBy.ExceptWith(snapshot.SuperAdminOnlyActions);
+                if (managedBy.Count == 0) return;
+            }
+
+            if (user.IsAdmin())
+            {
+                context.Succeed(requirement);
+                return;
+            }
 
             if (managedBy.Count > 0)
             {

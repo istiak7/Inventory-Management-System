@@ -129,7 +129,7 @@ namespace Inventory_Management_System.Shared.CurrentUser
             // Only actions of menus that are still in use count.
             var actions = await db.AppMenuActions.AsNoTracking()
                 .Where(a => a.IsActive == active && a.Menu.IsActive == active)
-                .Select(a => new { a.Id, a.ApiRoutes, a.ComponentCode, PageRoute = a.Menu.FrontendRoute })
+                .Select(a => new { a.Id, a.MenuId, a.ApiRoutes, a.ComponentCode, PageRoute = a.Menu.FrontendRoute })
                 .ToListAsync(cancellationToken);
 
             // "page route|action code" -> the actions with that code on that page.
@@ -161,7 +161,14 @@ namespace Inventory_Management_System.Shared.CurrentUser
                 .GroupBy(g => g.RoleId)
                 .ToDictionary(g => g.Key, g => g.Select(x => x.MenuActionId).ToHashSet());
 
-            return new Snapshot(actionsByRoute, actionsByRole, actionsByPageCode);
+            // Actions of the maintenance team's own pages (Visible To: Super Admin only).
+            var superAdminOnlyMenus = await MenuVisibility.SuperAdminOnlyIdsAsync(db, cancellationToken);
+            var superAdminOnlyActions = actions
+                .Where(a => superAdminOnlyMenus.Contains(a.MenuId))
+                .Select(a => a.Id)
+                .ToHashSet();
+
+            return new Snapshot(actionsByRoute, actionsByRole, actionsByPageCode, superAdminOnlyActions);
         }
 
         private static string PageCodeKey(string pageRoute, string actionCode) =>
@@ -181,7 +188,8 @@ namespace Inventory_Management_System.Shared.CurrentUser
         public sealed record Snapshot(
             IReadOnlyDictionary<string, HashSet<int>> ActionsByRoute,
             IReadOnlyDictionary<int, HashSet<int>> ActionsByRole,
-            IReadOnlyDictionary<string, HashSet<int>> ActionsByPageCode)
+            IReadOnlyDictionary<string, HashSet<int>> ActionsByPageCode,
+            IReadOnlySet<int> SuperAdminOnlyActions)
         {
             public IReadOnlySet<int> ActionsOf(int? roleId) =>
                 roleId is int id && ActionsByRole.TryGetValue(id, out var ids) ? ids : new HashSet<int>();

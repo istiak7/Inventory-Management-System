@@ -8,7 +8,8 @@ using static Inventory_Management_System.Entities.Common.EntityConstant;
 
 namespace Inventory_Management_System.Features.MenuSetup.Menus.Command.SaveMenu
 {
-    public class SaveMenuCommandHandler(AppDbContext _db) : IRequestHandler<SaveMenuCommand, Result>
+    public class SaveMenuCommandHandler(AppDbContext _db, ICurrentUser _currentUser, MenuActionAccess _access)
+        : IRequestHandler<SaveMenuCommand, Result>
     {
         public async Task<Result> Handle(SaveMenuCommand request, CancellationToken cancellationToken)
         {
@@ -18,6 +19,15 @@ namespace Inventory_Management_System.Features.MenuSetup.Menus.Command.SaveMenu
 
             if (!await _db.AppSubmodules.AnyAsync(s => s.Id == request.SubmoduleId && s.IsActive != deleted, cancellationToken))
                 return MenuSetupResults.NotFound("Submodule");
+
+            // "Visible To: Super Admin only" is the maintenance team's: nobody else can set it,
+            // and menus that have it (or sit in such a folder) do not exist for anyone else.
+            var hidden = await MenuVisibility.HiddenIdsAsync(_db, _currentUser, cancellationToken);
+            if (!_currentUser.IsSuperAdmin && MenuVisibility.IsSuperAdminOnly(request.Permission))
+                return MenuSetupResults.Fail("That 'Visible To' value is not available.");
+            if (request.Id is int editedId && hidden.Contains(editedId)) return MenuSetupResults.NotFound("Menu");
+            if (request.ParentId is int hiddenParentId && hidden.Contains(hiddenParentId))
+                return MenuSetupResults.NotFound("Parent menu");
 
             if (request.ParentId is int parentId)
             {
@@ -73,6 +83,8 @@ namespace Inventory_Management_System.Features.MenuSetup.Menus.Command.SaveMenu
             menu.Icon = request.Icon?.Trim() ?? string.Empty;
             menu.Permission = request.Permission?.Trim() ?? string.Empty;
             await _db.SaveChangesAsync(cancellationToken);
+            // Who sees the menu, and who may call its routes, can have changed (Super Admin only).
+            _access.Invalidate();
 
             var response = new MenuResponse(menu.Id, menu.SubmoduleId, menu.ParentId, menu.Name, menu.FrontendRoute,
                 menu.MenuOrder, menu.IsLeaf, menu.Icon, menu.Permission,

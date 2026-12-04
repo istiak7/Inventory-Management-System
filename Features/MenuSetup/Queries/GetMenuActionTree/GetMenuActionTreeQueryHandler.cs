@@ -24,6 +24,12 @@ namespace Inventory_Management_System.Features.MenuSetup.Queries.GetMenuActionTr
                 .Select(a => new { a.Id, a.MenuId, a.Name, a.ComponentCode })
                 .ToListAsync(cancellationToken);
 
+            // Super Admin only pages are left out for everyone: their actions give no role
+            // anything, so there is nothing to tick.
+            var superAdminOnly = MenuVisibility.SuperAdminOnlyIds(
+                menus.Select(m => (m.Id, m.ParentId, (string?)m.Permission)));
+            menus = menus.Where(m => !superAdminOnly.Contains(m.Id)).ToList();
+
             var actionsOf = actions.ToLookup(a => a.MenuId);
             var childrenOf = menus.ToLookup(m => m.ParentId);
 
