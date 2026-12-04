@@ -1633,6 +1633,9 @@ namespace Inventory_Management_System.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("BranchId")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime?>("ConvertedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -1698,6 +1701,8 @@ namespace Inventory_Management_System.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("BranchId");
 
                     b.HasIndex("ConvertedSaleId")
                         .IsUnique()
@@ -3587,6 +3592,12 @@ namespace Inventory_Management_System.Migrations
 
             modelBuilder.Entity("Inventory_Management_System.Entities.Quotation", b =>
                 {
+                    b.HasOne("Inventory_Management_System.Entities.Branch", "Branch")
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Inventory_Management_System.Entities.CustomerSale", "ConvertedSale")
                         .WithMany()
                         .HasForeignKey("ConvertedSaleId")
@@ -3597,6 +3608,8 @@ namespace Inventory_Management_System.Migrations
                         .HasForeignKey("CustomerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Branch");
 
                     b.Navigation("ConvertedSale");
 

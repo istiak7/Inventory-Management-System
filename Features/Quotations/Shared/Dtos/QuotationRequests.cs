@@ -4,6 +4,8 @@ namespace Inventory_Management_System.Features.Quotations.Shared.Dtos
     public class SaveQuotationRequest
     {
         public int CustomerId { get; set; }
+        // The branch (warehouse) issuing the offer. Required; validated to exist.
+        public int BranchId { get; set; }
         // Date-only values ("2026-11-10"). QuotationDate defaults to today.
         public DateTime? QuotationDate { get; set; }
         public DateTime ValidUntil { get; set; }

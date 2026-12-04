@@ -24,6 +24,9 @@ namespace Inventory_Management_System.Features.Quotations.Queries.GetAllQuotatio
                 if (request.CustomerId is int customerId)
                     query = query.Where(q => q.CustomerId == customerId);
 
+                if (request.BranchId is int branchId)
+                    query = query.Where(q => q.BranchId == branchId);
+
                 if (!string.IsNullOrWhiteSpace(request.Status) &&
                     Enum.TryParse<QuotationStatus>(request.Status, true, out var status))
                     query = query.WhereEffectiveStatus(status);
@@ -64,6 +67,8 @@ namespace Inventory_Management_System.Features.Quotations.Queries.GetAllQuotatio
                         q.CustomerId,
                         CustomerName = q.Customer.Name,
                         CustomerPhoneNumber = q.Customer.PhoneNumber,
+                        q.BranchId,
+                        BranchName = q.Branch.Name,
                         q.Status,
                         q.SubTotal,
                         q.DiscountAmount,
@@ -82,6 +87,7 @@ namespace Inventory_Management_System.Features.Quotations.Queries.GetAllQuotatio
                 var items = paged.Items.Select(q => new QuotationListResponse(
                     q.Id, q.QuotationNumber, q.QuotationDate, q.ValidUntil,
                     q.CustomerId, q.CustomerName, q.CustomerPhoneNumber,
+                    q.BranchId, q.BranchName,
                     QuotationRules.EffectiveStatus(q.Status, q.ValidUntil).ToString(),
                     q.SubTotal, q.DiscountAmount, q.TaxAmount, q.TotalAmount, q.ItemsCount,
                     q.ConvertedSaleId, q.ConvertedInvoiceNumber, q.CreatedBy))

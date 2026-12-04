@@ -10,6 +10,7 @@ namespace Inventory_Management_System.Features.Quotations.Shared
         public SaveQuotationRules()
         {
             RuleFor(x => x.CustomerId).GreaterThan(0).WithMessage("Customer is required.");
+            RuleFor(x => x.BranchId).GreaterThan(0).WithMessage("Warehouse is required.");
             RuleFor(x => x.Items).NotEmpty().WithMessage("Add at least one product.");
 
             RuleFor(x => x.ValidUntil)

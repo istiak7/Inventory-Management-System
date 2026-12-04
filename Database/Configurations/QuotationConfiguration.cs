@@ -10,6 +10,7 @@ namespace Inventory_Management_System.Database.Configurations
         {
             builder.HasKey(q => q.Id);
             builder.Property(q => q.QuotationNumber).IsRequired().HasMaxLength(100);
+            builder.Property(q => q.BranchId).IsRequired();
             builder.HasIndex(q => q.QuotationNumber).IsUnique();
             builder.Property(q => q.Status).IsRequired().HasConversion<string>().HasMaxLength(20);
             builder.Property(q => q.Notes).HasMaxLength(1000);
@@ -27,6 +28,11 @@ namespace Inventory_Management_System.Database.Configurations
             builder.HasOne(q => q.Customer)
                    .WithMany()
                    .HasForeignKey(q => q.CustomerId)
+                   .OnDelete(DeleteBehavior.Restrict);
+
+            builder.HasOne(q => q.Branch)
+                   .WithMany()
+                   .HasForeignKey(q => q.BranchId)
                    .OnDelete(DeleteBehavior.Restrict);
 
             builder.HasOne(q => q.ConvertedSale)

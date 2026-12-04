@@ -43,6 +43,15 @@ namespace Inventory_Management_System.Features.Quotations.Command.UpdateQuotatio
                     quotation.CustomerId = customer.Id;
                 }
 
+                if (quotation.BranchId != request.BranchId)
+                {
+                    var branch = await _dbContext.Branches.FirstOrDefaultAsync(b => b.Id == request.BranchId, cancellationToken);
+                    if (branch == null)
+                        return QuotationRules.Fail(404, "Branch not found.");
+                    quotation.Branch = branch;
+                    quotation.BranchId = branch.Id;
+                }
+
                 if (request.QuotationDate.HasValue)
                     quotation.QuotationDate = QuotationRules.ToStoredDate(request.QuotationDate.Value);
                 quotation.ValidUntil = QuotationRules.ToStoredDate(request.ValidUntil);

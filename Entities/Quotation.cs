@@ -9,6 +9,9 @@ namespace Inventory_Management_System.Entities
     {
         public required string QuotationNumber { get; set; }
         public int CustomerId { get; set; }
+        // The branch (warehouse) that issued this offer. A quotation is only a document, so this
+        // is an organisational tag, not a stock location: product search and pricing ignore it.
+        public int BranchId { get; set; }
         public DateTime QuotationDate { get; set; } = DateTime.UtcNow;
         // Last day the offer stands (a shop calendar day, stored like other date-only inputs).
         public DateTime ValidUntil { get; set; }
@@ -31,6 +34,7 @@ namespace Inventory_Management_System.Entities
 
         // Navigation property
         public required Customer Customer { get; set; }
+        public required Branch Branch { get; set; }
         public CustomerSale? ConvertedSale { get; set; }
         public ICollection<QuotationDetails> QuotationDetails { get; set; } = [];
     }
