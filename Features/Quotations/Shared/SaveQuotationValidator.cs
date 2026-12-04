@@ -18,6 +18,7 @@ namespace Inventory_Management_System.Features.Quotations.Shared
             RuleFor(x => x.Customer!)
                 .SetValidator(new SaleCustomerRequestValidator())
                 .When(x => x.Customer != null);
+            RuleFor(x => x.BranchId).GreaterThan(0).WithMessage("Warehouse is required.");
             RuleFor(x => x.Items).NotEmpty().WithMessage("Add at least one product.");
 
             RuleFor(x => x.ValidUntil)

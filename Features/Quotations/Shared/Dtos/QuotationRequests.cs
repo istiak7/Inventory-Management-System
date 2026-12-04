@@ -9,6 +9,8 @@ namespace Inventory_Management_System.Features.Quotations.Shared.Dtos
         // the details of a new one, who is registered together with the quotation.
         public int CustomerId { get; set; }
         public SaleCustomerRequest? Customer { get; set; }
+        // The branch (warehouse) issuing the offer. Required; validated to exist.
+        public int BranchId { get; set; }
         // Date-only values ("2026-11-10"). QuotationDate defaults to today.
         public DateTime? QuotationDate { get; set; }
         public DateTime ValidUntil { get; set; }

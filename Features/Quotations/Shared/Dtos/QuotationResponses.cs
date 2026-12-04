@@ -22,6 +22,8 @@ namespace Inventory_Management_System.Features.Quotations.Shared.Dtos
         int CustomerId,
         string CustomerName,
         string CustomerPhoneNumber,
+        int BranchId,
+        string BranchName,
         // The effective status: an open quotation past its validity reads "Expired".
         string Status,
         decimal SubTotal,
@@ -44,6 +46,8 @@ namespace Inventory_Management_System.Features.Quotations.Shared.Dtos
         string CustomerPhoneNumber,
         string CustomerAddress,
         string CustomerEmail,
+        int BranchId,
+        string BranchName,
         string Status,
         decimal SubTotal,
         decimal DiscountAmount,

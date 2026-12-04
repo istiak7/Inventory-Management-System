@@ -18,6 +18,10 @@ namespace Inventory_Management_System.Features.Quotations.Command.CreateQuotatio
     {
         public async Task<Result> Handle(CreateQuotationCommand request, CancellationToken cancellationToken)
         {
+            var branch = await _dbContext.Branches.FirstOrDefaultAsync(b => b.Id == request.BranchId, cancellationToken);
+            if (branch == null)
+                return QuotationRules.Fail(404, "Branch not found.");
+
             await using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
             try
             {
@@ -40,6 +44,8 @@ namespace Inventory_Management_System.Features.Quotations.Command.CreateQuotatio
                         cancellationToken),
                     CustomerId = customer!.Id,
                     Customer = customer,
+                    BranchId = branch.Id,
+                    Branch = branch,
                     QuotationDate = quotationDate,
                     ValidUntil = QuotationRules.ToStoredDate(request.ValidUntil),
                     Status = QuotationStatus.Draft,

@@ -79,6 +79,8 @@ namespace Inventory_Management_System.Database
                 .HasQueryFilter(e => !_filterByBranch || e.BranchId == _branchId);
             modelBuilder.Entity<WarrantyClaim>()
                 .HasQueryFilter(e => !_filterByBranch || e.BranchId == _branchId);
+            modelBuilder.Entity<Quotation>()
+                .HasQueryFilter(e => !_filterByBranch || e.BranchId == _branchId);
 
             // A transfer touches two branches: staff see it if their branch is either side.
             modelBuilder.Entity<StockTransfer>()
