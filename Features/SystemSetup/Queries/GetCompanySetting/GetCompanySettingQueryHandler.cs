@@ -10,9 +10,14 @@ namespace Inventory_Management_System.Features.SystemSetup.Queries.GetCompanySet
     {
         public async Task<Result> Handle(GetCompanySettingQuery request, CancellationToken cancellationToken)
         {
-            var company = await _db.CompanySettings.AsNoTracking()
-                .OrderBy(c => c.Id)
-                .FirstOrDefaultAsync(cancellationToken);
+            // Prefer the branch's own override; fall back to the global default (BranchId == null).
+            var company = request.BranchId is int branchId
+                ? await _db.CompanySettings.AsNoTracking()
+                    .FirstOrDefaultAsync(c => c.BranchId == branchId, cancellationToken)
+                  ?? await _db.CompanySettings.AsNoTracking()
+                    .FirstOrDefaultAsync(c => c.BranchId == null, cancellationToken)
+                : await _db.CompanySettings.AsNoTracking()
+                    .FirstOrDefaultAsync(c => c.BranchId == null, cancellationToken);
 
             // Not saved yet is a normal state, not an error: Data is null and the app keeps
             // printing its built-in letterhead until an admin fills in Company Setup.

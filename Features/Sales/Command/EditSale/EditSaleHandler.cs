@@ -223,7 +223,13 @@ namespace Inventory_Management_System.Features.Sales.Command.EditSale
 
                 var allocations = await _dbContext.SaleCustomerPayments.IgnoreQueryFilters()
                     .Where(a => a.SaleId == sale.Id)
-                    .Select(a => new { a.CustomerPaymentId, a.Amount, a.CustomerPayment.PaymentMethod })
+                    .Select(a => new
+                    {
+                        // A reversal's allocation counts against the receipt it reverses.
+                        CustomerPaymentId = a.CustomerPayment.ReversalOfId ?? a.CustomerPaymentId,
+                        a.Amount,
+                        a.CustomerPayment.PaymentMethod,
+                    })
                     .ToListAsync(cancellationToken);
 
                 decimal settlementReversed = 0;
@@ -234,6 +240,20 @@ namespace Inventory_Management_System.Features.Sales.Command.EditSale
                         sale, settled, balance, now, $"Settlement undone: invoice {sale.InvoiceNumber} edited", cancellationToken);
                     settlementReversed = reversal.Reversed;
                     balance = reversal.CustomerBalance;
+                }
+
+                // Cash -> Credit: the money booked with the invoice was never received. Its receipts
+                // are reversed on the customer it was booked to (before any move), so the invoice is
+                // due again; money paid through Customer Payments stays (the sale shows partial).
+                // Credit -> Cash needs nothing here: Phase D makes a Cash sale collect what is due.
+                decimal paymentReversed = 0;
+                var reversedReceiptIds = new HashSet<int>();
+                if (oldType == SaleType.Cash && newType == SaleType.Debit && sale.PaidAmount > 0)
+                {
+                    (paymentReversed, balance, reversedReceiptIds) = await new SaleReceiptReversal(_dbContext).ReverseAsync(
+                        sale, customer, balance, "changed from Cash to Credit", cancellationToken);
+                    if (paymentReversed > 0)
+                        sale.ReversePayment(paymentReversed);
                 }
 
                 // ---------------------------------------------------------------- Phase B2: new type / customer
@@ -345,7 +365,9 @@ namespace Inventory_Management_System.Features.Sales.Command.EditSale
                     {
                         // Newest cash payment first; each release is a negative allocation on that payment.
                         var net = allocations
-                            .Where(a => a.PaymentMethod != PartySettlement.PaymentMethod && a.PaymentMethod != "Refund")
+                            .Where(a => a.PaymentMethod != PartySettlement.PaymentMethod && a.PaymentMethod != "Refund"
+                                        // receipts reversed by this very edit are not in `allocations` yet
+                                        && !reversedReceiptIds.Contains(a.CustomerPaymentId))
                             .GroupBy(a => a.CustomerPaymentId)
                             .Select(g => new { PaymentId = g.Key, Amount = g.Sum(a => a.Amount) })
                             .Where(x => x.Amount > 0)
@@ -409,7 +431,9 @@ namespace Inventory_Management_System.Features.Sales.Command.EditSale
                 if (sale.SaleType == SaleType.Cash)
                 {
                     if (additional != sale.DueAmount)
-                        return Error(400, sale.DueAmount > 0
+                        return Error(400, sale.DueAmount > 0 && newType == SaleType.Cash
+                            ? $"A Cash sale is paid in full: collect the {sale.DueAmount:0.00} still due as the additional payment."
+                            : sale.DueAmount > 0
                             ? $"This edit adds {sale.DueAmount:0.00} to a Cash sale: collect exactly that as the additional payment."
                             : "No additional payment is needed for this edit.");
                 }
@@ -478,7 +502,7 @@ namespace Inventory_Management_System.Features.Sales.Command.EditSale
                         removedLineIds = removed.Select(r => r.Id),
                         stock = stockMoves,
                         customerChange = newCustomer == null ? null : new { fromCustomerId = oldCustomerId, toCustomerId = newCustomer.Id },
-                        paymentTypeChange = newType == null ? null : new { from = oldType.ToString(), to = newType.Value.ToString() },
+                        paymentTypeChange = newType == null ? null : new { from = oldType.ToString(), to = newType.Value.ToString(), paymentReversed },
                     }, Json),
                 }, cancellationToken);
 
@@ -498,6 +522,7 @@ namespace Inventory_Management_System.Features.Sales.Command.EditSale
                               + (cashRefunded + moveCashRefunded > 0 ? $", {cashRefunded + moveCashRefunded:0.00} refunded in cash" : "")
                               + (newCustomer != null ? $", moved to customer {newCustomer.Name}" : "")
                               + (newType != null ? $", now a {(newType == SaleType.Cash ? "Cash" : "Credit")} sale" : "")
+                              + (paymentReversed > 0 ? $", {paymentReversed:0.00} cash receipt reversed" : "")
                               + ".",
                     Data = new
                     {
@@ -514,6 +539,7 @@ namespace Inventory_Management_System.Features.Sales.Command.EditSale
                         CashRefunded = cashRefunded + moveCashRefunded,
                         CashReapplied = cashReapplied,
                         AdditionalPayment = additional,
+                        PaymentReversed = paymentReversed,
                         Advance = advance,
                     }
                 };

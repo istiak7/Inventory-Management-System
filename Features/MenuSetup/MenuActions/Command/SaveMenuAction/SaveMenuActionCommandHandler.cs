@@ -8,7 +8,8 @@ using static Inventory_Management_System.Entities.Common.EntityConstant;
 
 namespace Inventory_Management_System.Features.MenuSetup.MenuActions.Command.SaveMenuAction
 {
-    public class SaveMenuActionCommandHandler(AppDbContext _db, EndpointDataSource _endpoints, MenuActionAccess _access)
+    public class SaveMenuActionCommandHandler(
+        AppDbContext _db, EndpointDataSource _endpoints, MenuActionAccess _access, ICurrentUser _currentUser)
         : IRequestHandler<SaveMenuActionCommand, Result>
     {
         public async Task<Result> Handle(SaveMenuActionCommand request, CancellationToken cancellationToken)
@@ -20,6 +21,9 @@ namespace Inventory_Management_System.Features.MenuSetup.MenuActions.Command.Sav
             var menu = await _db.AppMenus.AsNoTracking()
                 .FirstOrDefaultAsync(m => m.Id == request.MenuId && m.IsActive != deleted, cancellationToken);
             if (menu is null) return MenuSetupResults.NotFound("Menu");
+            // A Super Admin only page, and its actions, do not exist for anyone else.
+            var hidden = await MenuVisibility.HiddenIdsAsync(_db, _currentUser, cancellationToken);
+            if (hidden.Contains(menu.Id)) return MenuSetupResults.NotFound("Menu");
             if (!menu.IsLeaf) return MenuSetupResults.Fail($"'{menu.Name}' is a folder. Actions belong to pages.");
 
             // Only routes the API really has: a typo would grant nothing and nobody would notice.
@@ -39,7 +43,7 @@ namespace Inventory_Management_System.Features.MenuSetup.MenuActions.Command.Sav
             if (request.Id is int id)
             {
                 action = await _db.AppMenuActions.FirstOrDefaultAsync(a => a.Id == id && a.IsActive != deleted, cancellationToken);
-                if (action is null) return MenuSetupResults.NotFound("Menu action");
+                if (action is null || hidden.Contains(action.MenuId)) return MenuSetupResults.NotFound("Menu action");
                 action.UpDatedAt = DateTime.UtcNow;
             }
             else

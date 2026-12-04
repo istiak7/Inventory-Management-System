@@ -34,7 +34,8 @@ namespace Inventory_Management_System.Features.Products.Queries.GetProductById
                     p.Warranty,
                     p.UnitOfMeasureId,
                     p.UnitOfMeasure == null ? null : p.UnitOfMeasure.Name,
-                    p.UnitOfMeasure == null ? null : p.UnitOfMeasure.ShortName))
+                    p.UnitOfMeasure == null ? null : p.UnitOfMeasure.ShortName,
+                    p.ProductVariants.OrderBy(v => v.Id).Select(v => v.Barcode).FirstOrDefault() ?? string.Empty))
                     .FirstOrDefaultAsync(cancellationToken);
 
                 if (response is null)

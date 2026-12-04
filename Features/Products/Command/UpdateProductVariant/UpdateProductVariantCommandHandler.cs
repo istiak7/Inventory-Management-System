@@ -1,6 +1,7 @@
 using Inventory_Management_System.Database;
 using Inventory_Management_System.Entities;
 using Inventory_Management_System.Entities.Common;
+using Inventory_Management_System.Features.Barcodes.Shared;
 using Microsoft.EntityFrameworkCore;
 using Inventory_Management_System.Shared;
 using Inventory_Management_System.Shared.Repository;
@@ -25,6 +26,16 @@ namespace Inventory_Management_System.Features.Products.Command.UpdateProductVar
             var clash = await _variantRepository.GetAsync(v => v.SKU == sku && v.Id != request.Id, asNoTracking: true, cancellationToken);
             if (clash is not null)
                 return new Result { IsSuccess = false, StatusCode = 400, Status = "Error", Message = $"A variant with SKU '{sku}' already exists." };
+
+            // Barcode not sent = keep the current one; sent empty = remove it. A new barcode must
+            // be printable and not used by another product.
+            var barcode = variant.Barcode;
+            if (request.Barcode is not null)
+            {
+                (barcode, var barcodeError) = await BarcodeStore.CheckManualAsync(_dbContext, request.Barcode, variant.Id, cancellationToken);
+                if (barcodeError is not null)
+                    return new Result { IsSuccess = false, StatusCode = 400, Status = "Error", Message = barcodeError };
+            }
 
             // Switching serial tracking on or off while units exist would break them: serialized
             // stock without serials could never be sold, and serials would be left behind.
@@ -52,7 +63,7 @@ namespace Inventory_Management_System.Features.Products.Command.UpdateProductVar
             try
             {
                 variant.SKU = sku;
-                if (request.Barcode is not null) variant.Barcode = request.Barcode;
+                variant.Barcode = barcode;
                 variant.SellingPrice = request.SellingPrice;
                 variant.IsSerialized = request.IsSerialized;
                 if (request.AttributesJson is not null) variant.AttributesJson = string.IsNullOrWhiteSpace(request.AttributesJson) ? "{}" : request.AttributesJson;

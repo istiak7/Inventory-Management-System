@@ -1,4 +1,5 @@
 using Inventory_Management_System.Entities;
+using Inventory_Management_System.Features.Barcodes.Shared;
 using Inventory_Management_System.Features.Brands.Shared.Repository;
 using Inventory_Management_System.Features.Categories.Shared.Repository;
 using Inventory_Management_System.Features.Products.Shared.Repository;
@@ -46,6 +47,11 @@ namespace Inventory_Management_System.Features.Products.Command.CreateProduct
             if (existing is not null)
                 return new Result { IsSuccess = false, StatusCode = 400, Status = "Error", Message = $"A variant with SKU '{sku}' already exists." };
 
+            // A typed barcode must be printable and not used by another product.
+            var (barcode, barcodeError) = await BarcodeStore.CheckManualAsync(_db, request.Barcode, 0, cancellationToken);
+            if (barcodeError is not null)
+                return new Result { IsSuccess = false, StatusCode = 400, Status = "Error", Message = barcodeError };
+
             try
             {
                 var product = new Product
@@ -66,7 +72,7 @@ namespace Inventory_Management_System.Features.Products.Command.CreateProduct
                 var variant = new ProductVariant
                 {
                     SKU = sku,
-                    Barcode = request.Barcode ?? string.Empty,
+                    Barcode = barcode,
                     SellingPrice = request.SellingPrice,
                     IsSerialized = request.IsSerialized,
                     AttributesJson = string.IsNullOrWhiteSpace(request.AttributesJson) ? "{}" : request.AttributesJson,
@@ -77,7 +83,10 @@ namespace Inventory_Management_System.Features.Products.Command.CreateProduct
                 await _productRepository.AddAsync(product, cancellationToken);
                 await _productRepository.SaveChangesAsync(cancellationToken);
 
-                return new Result { IsSuccess = true, StatusCode = 201, Status = "Success", Message = "Product created successfully", Data = new { product.Id, VariantId = variant.Id } };
+                // No barcode typed: make one when Barcode Settings say so (needs the new id).
+                await BarcodeStore.AutoAssignAsync(_db, variant, _logger, cancellationToken);
+
+                return new Result { IsSuccess = true, StatusCode = 201, Status = "Success", Message = "Product created successfully", Data = new { product.Id, VariantId = variant.Id, variant.Barcode } };
             }
             catch (Exception ex)
             {

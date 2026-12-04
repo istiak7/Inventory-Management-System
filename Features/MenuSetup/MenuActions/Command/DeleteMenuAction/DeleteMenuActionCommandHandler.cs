@@ -8,13 +8,18 @@ using static Inventory_Management_System.Entities.Common.EntityConstant;
 
 namespace Inventory_Management_System.Features.MenuSetup.MenuActions.Command.DeleteMenuAction
 {
-    public class DeleteMenuActionCommandHandler(AppDbContext _db, MenuActionAccess _access) : IRequestHandler<DeleteMenuActionCommand, Result>
+    public class DeleteMenuActionCommandHandler(AppDbContext _db, MenuActionAccess _access, ICurrentUser _currentUser)
+        : IRequestHandler<DeleteMenuActionCommand, Result>
     {
         public async Task<Result> Handle(DeleteMenuActionCommand request, CancellationToken cancellationToken)
         {
             var action = await _db.AppMenuActions
                 .FirstOrDefaultAsync(a => a.Id == request.Id && a.IsActive != (int)EntityStatus.Deleted, cancellationToken);
             if (action is null) return MenuSetupResults.NotFound("Menu action");
+
+            // A Super Admin only page, and its actions, do not exist for anyone else.
+            var hidden = await MenuVisibility.HiddenIdsAsync(_db, _currentUser, cancellationToken);
+            if (hidden.Contains(action.MenuId)) return MenuSetupResults.NotFound("Menu action");
 
             action.Delete();
             action.UpDatedAt = DateTime.UtcNow;

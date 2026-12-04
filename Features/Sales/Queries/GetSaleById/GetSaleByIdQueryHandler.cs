@@ -1,6 +1,7 @@
 using Inventory_Management_System.Entities;
 using Inventory_Management_System.Entities.Common;
 using Inventory_Management_System.Database;
+using Inventory_Management_System.Features.Sales.Shared;
 using Inventory_Management_System.Features.Sales.Shared.Dtos;
 using Inventory_Management_System.Shared;
 using MediatR;
@@ -95,6 +96,10 @@ namespace Inventory_Management_System.Features.Sales.Queries.GetSaleById
                     .ToListAsync(cancellationToken);
                 var releasedPayment = free.Where(x => x > 0).Sum();
 
+                var reversibleOnCredit = sale.SaleType == SaleType.Cash && sale.Status != SaleStatus.Voided
+                    ? await new SaleReceiptReversal(_dbContext).ReversibleAsync(sale.Id, sale.CustomerId, sale.PaidAmount, cancellationToken)
+                    : 0m;
+
                 var response = new SaleDetailResponse(
                     sale.Id, sale.CustomerId, sale.CustomerName, sale.CustomerPhoneNumber, sale.CustomerAddress,
                     sale.BranchId, sale.BranchName, sale.InvoiceNumber, sale.Remarks, sale.SaleDate,
@@ -111,7 +116,8 @@ namespace Inventory_Management_System.Features.Sales.Queries.GetSaleById
                     sale.VoidedAt,
                     sale.VoidReason,
                     sale.ReturnedAmount,
-                    releasedPayment);
+                    releasedPayment,
+                    reversibleOnCredit);
 
                 return new Result
                 {

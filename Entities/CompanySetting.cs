@@ -1,9 +1,14 @@
 namespace Inventory_Management_System.Entities
 {
     // The shop's own identity, printed on every invoice and receipt.
-    // There is only ever one row (see SaveCompanySettingCommandHandler).
+    // One row is the global default (BranchId == null); each branch may add its own
+    // override row (BranchId == that branch). See SaveCompanySettingCommandHandler.
     public class CompanySetting : BaseEntity
     {
+        // null = the global default used by every branch that has no override of its own.
+        public int? BranchId { get; set; }
+        public Branch? Branch { get; set; }
+
         public required string Name { get; set; }
         public string Tagline { get; set; } = string.Empty;
 

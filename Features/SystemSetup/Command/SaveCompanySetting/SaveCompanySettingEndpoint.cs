@@ -1,4 +1,5 @@
 using Inventory_Management_System.Shared;
+using Inventory_Management_System.Shared.CurrentUser;
 using MediatR;
 
 namespace Inventory_Management_System.Features.SystemSetup.Command.SaveCompanySetting
@@ -13,8 +14,9 @@ namespace Inventory_Management_System.Features.SystemSetup.Command.SaveCompanySe
                 return Results.Ok(result);
             })
             .WithTags("SystemSetup")
-            // Company identity is installation-wide, like users and roles: admins only.
-            .RequireAuthorization("AdminOnly");
+            // Company/branch identity is installation-wide: only a Super Admin may change it.
+            // A regular Admin can still read it (GetCompanySetting) and print invoices.
+            .RequireAuthorization(MenuActionAuthorizationSetup.SuperAdminOnlyPolicy);
         }
     }
 }

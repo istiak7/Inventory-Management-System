@@ -56,6 +56,13 @@ namespace Inventory_Management_System.Entities.Common
         Debit
     }
 
+    // Where a sale was entered: the normal sale form, or the POS screen.
+    public enum SaleSource
+    {
+        Standard,
+        Pos
+    }
+
     public enum SerialStatus
     {
         InStock,

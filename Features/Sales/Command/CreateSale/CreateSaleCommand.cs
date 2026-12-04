@@ -1,3 +1,4 @@
+using Inventory_Management_System.Entities.Common;
 using Inventory_Management_System.Features.Sales.Shared.Dtos;
 using Inventory_Management_System.Shared;
 using MediatR;
@@ -25,5 +26,20 @@ namespace Inventory_Management_System.Features.Sales.Command.CreateSale
         // Set only by convert-quotation-to-sale: the Accepted quotation this sale is made from.
         // Not part of CreateSaleRequest, so /create-sale cannot convert a quotation.
         public int? QuotationId { get; set; }
+
+        // The fields below are set only by the POS checkout (Features/Pos). They are not part of
+        // CreateSaleRequest, so /create-sale cannot send them.
+
+        // Where the sale was entered.
+        public SaleSource Source { get; set; } = SaleSource.Standard;
+        // One sale per key: a repeated request with the same key gets the first sale back.
+        public string? IdempotencyKey { get; set; }
+        // Start of the generated invoice number, e.g. "POS-2026-". Null = the normal "INV-<year>-".
+        public string? InvoicePrefix { get; set; }
+        public int InvoiceNumberDigits { get; set; } = 4;
+        // A serialized line without a serial number takes the oldest unit in stock.
+        public bool AutoAssignSerials { get; set; }
+        // The held (parked) POS sale this sale completes; it is removed in the same transaction.
+        public int? PosHeldSaleId { get; set; }
     }
 }

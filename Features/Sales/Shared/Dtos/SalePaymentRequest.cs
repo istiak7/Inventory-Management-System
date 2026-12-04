@@ -7,5 +7,7 @@ namespace Inventory_Management_System.Features.Sales.Shared.Dtos
     {
         public decimal? Amount { get; set; }
         public DateTime? PaymentDate { get; set; }
+        // How the money taken at the counter was paid (see Shared/PaymentMethods). Empty = Cash.
+        public string? PaymentMethod { get; set; }
     }
 }

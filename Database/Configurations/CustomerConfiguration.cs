@@ -1,4 +1,5 @@
 using Inventory_Management_System.Entities;
+using Inventory_Management_System.Entities.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -67,6 +68,13 @@ namespace Inventory_Management_System.Database.Configurations
             builder.Property(s => s.PaidAmount).HasPrecision(18, 2);
             builder.Property(s => s.DueAmount).HasPrecision(18, 2);
             builder.Property(s => s.ReturnedAmount).HasPrecision(18, 2);
+            builder.Property(s => s.Source).IsRequired().HasConversion<string>().HasMaxLength(20)
+                   .HasDefaultValue(SaleSource.Standard);
+            builder.Property(s => s.IdempotencyKey).HasMaxLength(64);
+            // One sale per checkout key, enforced by the database as the last line of defence.
+            builder.HasIndex(s => s.IdempotencyKey)
+                   .IsUnique()
+                   .HasFilter("\"IdempotencyKey\" IS NOT NULL");
 
             builder.HasOne(s => s.Customer)
                    .WithMany(c => c.CustomerSales)
@@ -123,6 +131,8 @@ namespace Inventory_Management_System.Database.Configurations
             builder.Property(p => p.PaymentMethod).IsRequired().HasMaxLength(50);
             builder.Property(p => p.Amount).HasPrecision(18, 2);
             builder.Property(p => p.Remarks).HasMaxLength(500);   
+            // A "Reversal" payment points at the cash receipt it takes back (see SaleReceiptReversal).
+            builder.HasOne(p => p.ReversalOf).WithMany().HasForeignKey(p => p.ReversalOfId).OnDelete(DeleteBehavior.Restrict);
 
             builder.HasOne(p => p.Customer)
                    .WithMany(c => c.CustomerPayments)

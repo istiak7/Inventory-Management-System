@@ -39,7 +39,8 @@ namespace Inventory_Management_System.Entities
         public bool IsLeaf { get; set; }
         public string Icon { get; set; } = string.Empty;
         // Permission needed to see the menu, e.g. "products.view"; "admin" = admins only;
-        // empty = every logged-in user.
+        // empty = every logged-in user. "superadmin" = the Super Admin role only, whatever the
+        // menu actions say (see MenuVisibility).
         public string Permission { get; set; } = string.Empty;
 
         public AppSubmodule Submodule { get; set; } = null!;

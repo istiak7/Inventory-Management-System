@@ -217,6 +217,52 @@ namespace Inventory_Management_System.Migrations
                     b.ToTable("Submodules", (string)null);
                 });
 
+            modelBuilder.Entity("Inventory_Management_System.Entities.BarcodeSetting", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("AutoGenerate")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("CreatedById")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("DefaultFormat")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int?>("DefaultLabelTemplateId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("IsActive")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Prefix")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<DateTime>("UpDatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("UpdatedById")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DefaultLabelTemplateId");
+
+                    b.ToTable("BarcodeSettings");
+                });
+
             modelBuilder.Entity("Inventory_Management_System.Entities.Branch", b =>
                 {
                     b.Property<int>("Id")
@@ -321,6 +367,9 @@ namespace Inventory_Management_System.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<int?>("BranchId")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -342,8 +391,7 @@ namespace Inventory_Management_System.Migrations
 
                     b.Property<string>("LogoUrl")
                         .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
+                        .HasColumnType("text");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -357,8 +405,7 @@ namespace Inventory_Management_System.Migrations
 
                     b.Property<string>("QrUrl")
                         .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
+                        .HasColumnType("text");
 
                     b.Property<string>("Tagline")
                         .IsRequired()
@@ -377,6 +424,10 @@ namespace Inventory_Management_System.Migrations
                         .HasColumnType("character varying(200)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("BranchId")
+                        .IsUnique()
+                        .HasFilter("\"BranchId\" IS NOT NULL");
 
                     b.ToTable("CompanySettings");
                 });
@@ -496,6 +547,9 @@ namespace Inventory_Management_System.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<int?>("ReversalOfId")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime>("UpDatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -507,6 +561,8 @@ namespace Inventory_Management_System.Migrations
                     b.HasIndex("BranchId");
 
                     b.HasIndex("CustomerId");
+
+                    b.HasIndex("ReversalOfId");
 
                     b.ToTable("CustomerPayments");
                 });
@@ -539,6 +595,10 @@ namespace Inventory_Management_System.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<string>("IdempotencyKey")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<string>("InvoiceNumber")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -566,6 +626,13 @@ namespace Inventory_Management_System.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("Standard");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -602,6 +669,10 @@ namespace Inventory_Management_System.Migrations
                     b.HasIndex("BranchId");
 
                     b.HasIndex("CustomerId");
+
+                    b.HasIndex("IdempotencyKey")
+                        .IsUnique()
+                        .HasFilter("\"IdempotencyKey\" IS NOT NULL");
 
                     b.HasIndex("InvoiceNumber")
                         .IsUnique();
@@ -908,6 +979,175 @@ namespace Inventory_Management_System.Migrations
                     b.ToTable("InventoryTransactions");
                 });
 
+            modelBuilder.Entity("Inventory_Management_System.Entities.LabelPrintJob", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("CreatedById")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("IsActive")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ItemsJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<int?>("LabelTemplateId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ProductCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("TemplateName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("TotalLabels")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UpDatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("UpdatedById")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.HasIndex("LabelTemplateId");
+
+                    b.ToTable("LabelPrintJobs");
+                });
+
+            modelBuilder.Entity("Inventory_Management_System.Entities.LabelTemplate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("BarcodeHeightMm")
+                        .HasPrecision(7, 2)
+                        .HasColumnType("numeric(7,2)");
+
+                    b.Property<int>("BarcodeWidthPercent")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Columns")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("CreatedById")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("FontSizePt")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<decimal>("HorizontalGapMm")
+                        .HasPrecision(7, 2)
+                        .HasColumnType("numeric(7,2)");
+
+                    b.Property<int>("IsActive")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("LabelHeightMm")
+                        .HasPrecision(7, 2)
+                        .HasColumnType("numeric(7,2)");
+
+                    b.Property<decimal>("LabelWidthMm")
+                        .HasPrecision(7, 2)
+                        .HasColumnType("numeric(7,2)");
+
+                    b.Property<decimal>("MarginLeftMm")
+                        .HasPrecision(7, 2)
+                        .HasColumnType("numeric(7,2)");
+
+                    b.Property<decimal>("MarginTopMm")
+                        .HasPrecision(7, 2)
+                        .HasColumnType("numeric(7,2)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<decimal>("PaperHeightMm")
+                        .HasPrecision(7, 2)
+                        .HasColumnType("numeric(7,2)");
+
+                    b.Property<string>("PaperSize")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<decimal>("PaperWidthMm")
+                        .HasPrecision(7, 2)
+                        .HasColumnType("numeric(7,2)");
+
+                    b.Property<int>("Rows")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("ShowBarcode")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("ShowBarcodeText")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("ShowCompanyName")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("ShowPrice")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("ShowProductName")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("ShowSerial")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("ShowSku")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("ShowVariant")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("UpDatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("UpdatedById")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("VerticalGapMm")
+                        .HasPrecision(7, 2)
+                        .HasColumnType("numeric(7,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("LabelTemplates");
+                });
+
             modelBuilder.Entity("Inventory_Management_System.Entities.PartySettlement", b =>
                 {
                     b.Property<int>("Id")
@@ -1019,6 +1259,178 @@ namespace Inventory_Management_System.Migrations
                         .IsUnique();
 
                     b.ToTable("Permissions");
+                });
+
+            modelBuilder.Entity("Inventory_Management_System.Entities.PosHeldSale", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BranchId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("CartJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("CreatedById")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("CustomerId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("CustomerName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("IsActive")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ItemCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<decimal>("TotalAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTime>("UpDatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("UpdatedById")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("CustomerId");
+
+                    b.ToTable("PosHeldSales");
+                });
+
+            modelBuilder.Entity("Inventory_Management_System.Entities.PosSetting", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("AllowCreditSale")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("AllowDiscount")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("AllowHold")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("AutoPrintReceipt")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("CreatedById")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("DefaultBranchId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("DefaultCustomerId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("DefaultPaymentMethod")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("DefaultPrintFormat")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<decimal>("DefaultTaxPercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<bool>("EnableBarcodeScan")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("EnableSerialSelection")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("InvoiceIncludeYear")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("InvoiceNumberDigits")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("InvoicePrefix")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<int>("IsActive")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<decimal>("MaxDiscountPercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.PrimitiveCollection<List<string>>("PaymentMethods")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<string>("ReceiptFooter")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("ReceiptHeader")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<int>("ReceiptPaperWidth")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("ReceiptShowLogo")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("UpDatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("UpdatedById")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DefaultBranchId");
+
+                    b.HasIndex("DefaultCustomerId");
+
+                    b.ToTable("PosSettings", t =>
+                        {
+                            t.HasCheckConstraint("CK_PosSettings_DefaultTaxPercent", "\"DefaultTaxPercent\" >= 0 AND \"DefaultTaxPercent\" <= 100");
+
+                            t.HasCheckConstraint("CK_PosSettings_MaxDiscountPercent", "\"MaxDiscountPercent\" >= 0 AND \"MaxDiscountPercent\" <= 100");
+                        });
                 });
 
             modelBuilder.Entity("Inventory_Management_System.Entities.Product", b =>
@@ -3238,6 +3650,26 @@ namespace Inventory_Management_System.Migrations
                     b.Navigation("Module");
                 });
 
+            modelBuilder.Entity("Inventory_Management_System.Entities.BarcodeSetting", b =>
+                {
+                    b.HasOne("Inventory_Management_System.Entities.LabelTemplate", "DefaultLabelTemplate")
+                        .WithMany()
+                        .HasForeignKey("DefaultLabelTemplateId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("DefaultLabelTemplate");
+                });
+
+            modelBuilder.Entity("Inventory_Management_System.Entities.CompanySetting", b =>
+                {
+                    b.HasOne("Inventory_Management_System.Entities.Branch", "Branch")
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("Branch");
+                });
+
             modelBuilder.Entity("Inventory_Management_System.Entities.Customer", b =>
                 {
                     b.HasOne("Inventory_Management_System.Entities.Supplier", "Supplier")
@@ -3262,9 +3694,16 @@ namespace Inventory_Management_System.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Inventory_Management_System.Entities.CustomerPayment", "ReversalOf")
+                        .WithMany()
+                        .HasForeignKey("ReversalOfId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Branch");
 
                     b.Navigation("Customer");
+
+                    b.Navigation("ReversalOf");
                 });
 
             modelBuilder.Entity("Inventory_Management_System.Entities.CustomerSale", b =>
@@ -3368,6 +3807,16 @@ namespace Inventory_Management_System.Migrations
                     b.Navigation("SupplierPurchaseDetails");
                 });
 
+            modelBuilder.Entity("Inventory_Management_System.Entities.LabelPrintJob", b =>
+                {
+                    b.HasOne("Inventory_Management_System.Entities.LabelTemplate", "LabelTemplate")
+                        .WithMany()
+                        .HasForeignKey("LabelTemplateId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("LabelTemplate");
+                });
+
             modelBuilder.Entity("Inventory_Management_System.Entities.PartySettlement", b =>
                 {
                     b.HasOne("Inventory_Management_System.Entities.Customer", "Customer")
@@ -3422,6 +3871,41 @@ namespace Inventory_Management_System.Migrations
                     b.Navigation("Supplier");
 
                     b.Navigation("SupplierPayment");
+                });
+
+            modelBuilder.Entity("Inventory_Management_System.Entities.PosHeldSale", b =>
+                {
+                    b.HasOne("Inventory_Management_System.Entities.Branch", "Branch")
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Inventory_Management_System.Entities.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Branch");
+
+                    b.Navigation("Customer");
+                });
+
+            modelBuilder.Entity("Inventory_Management_System.Entities.PosSetting", b =>
+                {
+                    b.HasOne("Inventory_Management_System.Entities.Branch", "DefaultBranch")
+                        .WithMany()
+                        .HasForeignKey("DefaultBranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Inventory_Management_System.Entities.Customer", "DefaultCustomer")
+                        .WithMany()
+                        .HasForeignKey("DefaultCustomerId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("DefaultBranch");
+
+                    b.Navigation("DefaultCustomer");
                 });
 
             modelBuilder.Entity("Inventory_Management_System.Entities.Product", b =>

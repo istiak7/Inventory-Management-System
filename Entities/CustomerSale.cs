@@ -25,6 +25,12 @@ namespace Inventory_Management_System.Entities
         public DateTime? VoidedAt { get; set; }
         public string? VoidReason { get; set; }
 
+        // Where the sale was entered (the sale form or the POS screen).
+        public SaleSource Source { get; set; } = SaleSource.Standard;
+        // A key the POS screen makes once per checkout. The same key can never save a second
+        // sale (unique index), so a double click or a retry after a lost reply is harmless.
+        public string? IdempotencyKey { get; set; }
+
         // Navigation property
         public required Customer Customer { get; set; }
         public required Branch Branch { get; set; }

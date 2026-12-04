@@ -7,6 +7,8 @@ namespace Inventory_Management_System.Shared
     /// </summary>
     public static class PaymentMethods
     {
+        public const string Cash = "Cash";
+
         public static readonly IReadOnlyList<string> All = ["Cash", "Bank", "bKash", "Nagad", "Rocket", "Cheque"];
 
         public static bool IsKnown(string? method) => method is not null && All.Contains(method);

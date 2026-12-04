@@ -72,6 +72,31 @@ namespace Inventory_Management_System.Features.Sales.Command.CreateSale
             await using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
             try
             {
+                // The same checkout sent twice (double click, retry after a lost reply): requests
+                // with one key take turns here, and the second one finds the first one's sale and
+                // gets it back instead of selling again.
+                var idempotencyKey = string.IsNullOrWhiteSpace(request.IdempotencyKey) ? null : request.IdempotencyKey.Trim();
+                if (idempotencyKey != null)
+                {
+                    var lockName = "sale-key:" + idempotencyKey;
+                    await _dbContext.Database.ExecuteSqlInterpolatedAsync(
+                        $"SELECT pg_advisory_xact_lock(hashtext({lockName}))", cancellationToken);
+
+                    var savedSaleId = await _dbContext.CustomerSales.IgnoreQueryFilters()
+                        .Where(s => s.IdempotencyKey == idempotencyKey)
+                        .Select(s => (int?)s.Id)
+                        .FirstOrDefaultAsync(cancellationToken);
+                    if (savedSaleId is int savedId)
+                        return new Result
+                        {
+                            IsSuccess = true,
+                            StatusCode = 200,
+                            Status = "Success",
+                            Message = "This sale was already saved.",
+                            Data = await LoadResponseAsync(savedId, cancellationToken)
+                        };
+                }
+
                 // Converting a quotation: lock it first (document before stock, see RowLockExtensions)
                 // so a repeated or double-clicked conversion waits here, then sees it is already
                 // converted and stops before any stock or money moves.
@@ -85,6 +110,19 @@ namespace Inventory_Management_System.Features.Sales.Command.CreateSale
                     var quotationError = await CheckQuotationAsync(quotation, request, cancellationToken);
                     if (quotationError != null)
                         return quotationError;
+                }
+
+                // Completing a held POS sale: lock it (document before stock) and remove it with the
+                // sale, so two cashiers who both resumed it cannot both sell it.
+                if (request.PosHeldSaleId is int heldSaleId)
+                {
+                    await _dbContext.LockRowAsync<PosHeldSale>(heldSaleId, cancellationToken);
+                    var heldSale = await _dbContext.PosHeldSales
+                        .FirstOrDefaultAsync(h => h.Id == heldSaleId && h.BranchId == request.BranchId, cancellationToken);
+                    if (heldSale == null)
+                        return new Result { IsSuccess = false, StatusCode = 409, Status = "Error", Message = "This held sale was already completed or discarded by someone else." };
+
+                    _dbContext.PosHeldSales.Remove(heldSale);
                 }
 
                 // Two tills selling the same item now wait for each other here, so the
@@ -111,7 +149,7 @@ namespace Inventory_Management_System.Features.Sales.Command.CreateSale
                 var saleDate = request.SaleDate ?? DateTime.UtcNow;
 
                 var invoiceNumber = string.IsNullOrWhiteSpace(request.InvoiceNumber)
-                    ? await GenerateInvoiceNumberAsync(saleDate, cancellationToken)
+                    ? await GenerateInvoiceNumberAsync(saleDate, request, cancellationToken)
                     : request.InvoiceNumber.Trim();
 
                 var sale = new CustomerSale
@@ -122,6 +160,8 @@ namespace Inventory_Management_System.Features.Sales.Command.CreateSale
                     InvoiceNumber = invoiceNumber,
                     Remarks = string.IsNullOrWhiteSpace(request.Remarks) ? null : request.Remarks.Trim(),
                     Status = SaleStatus.Completed,
+                    Source = request.Source,
+                    IdempotencyKey = idempotencyKey,
                     Customer = customer,
                     Branch = branch,
                 };
@@ -169,16 +209,36 @@ namespace Inventory_Management_System.Features.Sales.Command.CreateSale
 
                         var serialNumber = item.SerialNumber?.Trim();
                         if (string.IsNullOrEmpty(serialNumber))
-                            return new Result { IsSuccess = false, StatusCode = 400, Status = "Error", Message = $"A serial number is required for '{variant.Product.ProductName}' (SKU {variant.SKU})." };
+                        {
+                            if (!request.AutoAssignSerials)
+                                return new Result { IsSuccess = false, StatusCode = 400, Status = "Error", Message = $"A serial number is required for '{variant.Product.ProductName}' (SKU {variant.SKU})." };
 
-                        serial = await _dbContext.ProductSerials.FirstOrDefaultAsync(s =>
-                            s.SerialNumber == serialNumber &&
-                            s.ProductVariantId == variant.Id &&
-                            s.BranchId == request.BranchId &&
-                            s.Status == SerialStatus.InStock, cancellationToken);
+                            // No serial picked: sell the unit that has been in stock the longest.
+                            // The stock lock above also protects this variant's serials.
+                            serial = await _dbContext.ProductSerials
+                                .Where(s => s.ProductVariantId == variant.Id
+                                         && s.BranchId == request.BranchId
+                                         && s.Status == SerialStatus.InStock
+                                         && !claimedSerialIds.Contains(s.Id))
+                                .OrderBy(s => s.ReceivedDate).ThenBy(s => s.Id)
+                                .FirstOrDefaultAsync(cancellationToken);
 
-                        if (serial == null || !claimedSerialIds.Add(serial.Id))
-                            return new Result { IsSuccess = false, StatusCode = 400, Status = "Error", Message = $"Serial number '{serialNumber}' is not available in stock for '{variant.Product.ProductName}' at this branch." };
+                            if (serial == null)
+                                return new Result { IsSuccess = false, StatusCode = 400, Status = "Error", Message = $"No serial number is in stock for '{variant.Product.ProductName}' (SKU {variant.SKU}) at this branch." };
+
+                            claimedSerialIds.Add(serial.Id);
+                        }
+                        else
+                        {
+                            serial = await _dbContext.ProductSerials.FirstOrDefaultAsync(s =>
+                                s.SerialNumber == serialNumber &&
+                                s.ProductVariantId == variant.Id &&
+                                s.BranchId == request.BranchId &&
+                                s.Status == SerialStatus.InStock, cancellationToken);
+
+                            if (serial == null || !claimedSerialIds.Add(serial.Id))
+                                return new Result { IsSuccess = false, StatusCode = 400, Status = "Error", Message = $"Serial number '{serialNumber}' is not available in stock for '{variant.Product.ProductName}' at this branch." };
+                        }
                     }
 
                     var unitPrice = decimal.Round(item.UnitPrice ?? variant.SellingPrice, 2, MidpointRounding.AwayFromZero);
@@ -295,7 +355,10 @@ namespace Inventory_Management_System.Features.Sales.Command.CreateSale
                         // Money taken at the counter is dated with the sale, so a backdated sale's
                         // cash does not show up as today's receipt.
                         PaymentDate = request.Payment?.PaymentDate ?? saleDate,
-                        PaymentMethod = SaleType.Cash.ToString(),
+                        // Cash unless the caller said how the money was paid (bKash, Bank...).
+                        PaymentMethod = string.IsNullOrWhiteSpace(request.Payment?.PaymentMethod)
+                            ? PaymentMethods.Cash
+                            : request.Payment.PaymentMethod.Trim(),
                         Customer = customer,
                         Branch = branch,
                     };
@@ -352,6 +415,7 @@ namespace Inventory_Management_System.Features.Sales.Command.CreateSale
                 {
                     "IX_SaleDetails_ProductSerialId" => new Result { IsSuccess = false, StatusCode = 409, Status = "Error", Message = "One of those serial numbers was sold on another sale a moment ago. Re-scan the unit and try again." },
                     "IX_CustomerSales_InvoiceNumber" => new Result { IsSuccess = false, StatusCode = 409, Status = "Error", Message = "That invoice number was taken by another sale a moment ago. Leave it blank to have one generated." },
+                    "IX_CustomerSales_IdempotencyKey" => new Result { IsSuccess = false, StatusCode = 409, Status = "Error", Message = "This sale is already being saved. Please wait a moment and check the sales list." },
                     "IX_Quotations_ConvertedSaleId" => new Result { IsSuccess = false, StatusCode = 409, Status = "Error", Message = "This quotation has already been converted into an invoice." },
                     _ => new Result { IsSuccess = false, StatusCode = 409, Status = "Error", Message = "This sale clashed with another one saved at the same moment. Nothing was recorded — please try again." },
                 };
@@ -470,11 +534,47 @@ namespace Inventory_Management_System.Features.Sales.Command.CreateSale
         private static bool IsUniqueViolation(DbUpdateException ex) =>
             ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
 
-        private Task<string> GenerateInvoiceNumberAsync(DateTime saleDate, CancellationToken cancellationToken) =>
+        private Task<string> GenerateInvoiceNumberAsync(DateTime saleDate, CreateSaleCommand request, CancellationToken cancellationToken) =>
             DocumentNumbers.NextAsync(
                 _dbContext,
                 _dbContext.CustomerSales.IgnoreQueryFilters().Select(s => s.InvoiceNumber),
-                $"INV-{BusinessClock.ToLocal(saleDate).Year}-",
-                cancellationToken);
+                string.IsNullOrWhiteSpace(request.InvoicePrefix)
+                    ? $"INV-{BusinessClock.ToLocal(saleDate).Year}-"
+                    : request.InvoicePrefix,
+                cancellationToken,
+                request.InvoiceNumberDigits);
+
+        // The saved sale in the shape create-sale answers with (used when a checkout key repeats).
+        private async Task<SaleResponse?> LoadResponseAsync(int saleId, CancellationToken cancellationToken)
+        {
+            var saved = await _dbContext.CustomerSales.IgnoreQueryFilters().AsNoTracking()
+                .Where(s => s.Id == saleId)
+                .Select(s => new
+                {
+                    Sale = s,
+                    Items = s.SaleDetails
+                        .Where(d => d.Status == SaleLineStatus.Completed)
+                        .OrderBy(d => d.Id)
+                        .Select(d => new SaleItemResponse(
+                            d.ProductVariantId, d.ProductVariant.Product.ProductName, d.Quantity, d.UnitPrice,
+                            d.TotalAmount, d.WarrantyDays, d.ProductSerial == null ? null : d.ProductSerial.SerialNumber))
+                        .ToList(),
+                    Payment = s.SaleCustomerPayments
+                        .Where(a => a.Amount > 0 && a.CustomerPayment.PaymentMethod != PartySettlement.PaymentMethod)
+                        .OrderBy(a => a.Id)
+                        .Select(a => new SalePaymentResponse(
+                            a.CustomerPaymentId, a.CustomerPayment.Amount, a.CustomerPayment.PaymentDate, a.CustomerPayment.PaymentMethod))
+                        .FirstOrDefault(),
+                })
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (saved == null) return null;
+
+            var sale = saved.Sale;
+            return new SaleResponse(
+                sale.Id, sale.CustomerId, sale.BranchId, sale.SaleDate, sale.InvoiceNumber, sale.Remarks,
+                sale.Status.ToString(), sale.SaleType.ToString(), sale.SubTotal, sale.DiscountAmount,
+                sale.TaxAmount, sale.TotalAmount, sale.PaidAmount, sale.DueAmount, saved.Items, saved.Payment);
+        }
     }
 }

@@ -118,7 +118,8 @@ namespace Inventory_Management_System.Features.SystemSetup.Queries.GetSystemSetu
 
         private async Task CompanyAsync(SetupSectionResponse section, CancellationToken cancellationToken)
         {
-            var company = await _db.CompanySettings.AsNoTracking().OrderBy(c => c.Id).FirstOrDefaultAsync(cancellationToken);
+            // Setup completeness is judged on the global default (BranchId == null); branch overrides are optional.
+            var company = await _db.CompanySettings.AsNoTracking().FirstOrDefaultAsync(c => c.BranchId == null, cancellationToken);
             if (company is null)
             {
                 section.Status = SetupSectionStatus.NotConfigured;

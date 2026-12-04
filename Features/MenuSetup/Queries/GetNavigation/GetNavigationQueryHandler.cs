@@ -10,7 +10,8 @@ namespace Inventory_Management_System.Features.MenuSetup.Queries.GetNavigation
     // The menu tree of the logged-in user: only the pages their role may open, each with the
     // component codes of the actions they have on it.
     //
-    //   Admin                      -> every page, every action.
+    //   "Super Admin only" menu    -> the Super Admin role only (see MenuVisibility).
+    //   Admin                      -> every other page, every action.
     //   Page with menu actions     -> shown when the role has at least one of them.
     //   Page without menu actions  -> the page's fixed Permission decides, as before
     //                                 ("" = everyone, "admin" = admins only, else a permission).
@@ -60,6 +61,12 @@ namespace Inventory_Management_System.Features.MenuSetup.Queries.GetNavigation
                 return _currentUser.HasPermission(permission) ? [] : null;
             }
 
+            // "Visible To: Super Admin only" menus (and what is inside such a folder) are for the
+            // Super Admin role alone, whatever the role's actions say; Admin does not get them.
+            var hidden = _currentUser.IsSuperAdmin
+                ? []
+                : MenuVisibility.SuperAdminOnlyIds(menus.Select(m => (m.Id, m.ParentId, (string?)m.Permission)));
+
             var childrenOf = menus.ToLookup(m => m.ParentId);
 
             IReadOnlyList<NavigationMenu> Build(int submoduleId, int? parentId)
@@ -67,6 +74,8 @@ namespace Inventory_Management_System.Features.MenuSetup.Queries.GetNavigation
                 var result = new List<NavigationMenu>();
                 foreach (var m in childrenOf[parentId].Where(m => m.SubmoduleId == submoduleId))
                 {
+                    if (hidden.Contains(m.Id)) continue;
+
                     if (m.IsLeaf)
                     {
                         var codes = GrantedCodes(m);

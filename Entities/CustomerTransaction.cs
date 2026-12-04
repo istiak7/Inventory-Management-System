@@ -84,6 +84,25 @@ namespace Inventory_Management_System.Entities
             };
         }
 
+        // Takes back a cash receipt that was booked on an invoice by mistake (a Cash sale changed to
+        // Credit: the money was never received). The receipt itself stays on the record; this row
+        // puts its amount back on what the customer owes, like a refund but with no cash handed back.
+        public static CustomerTransaction ForPaymentReversal(CustomerPayment reversal, Customer customer, decimal amount, decimal runningBalance, CustomerSale sale)
+        {
+            return new CustomerTransaction
+            {
+                CustomerId = customer.Id,
+                TransactionType = "PaymentReversal",
+                TransactionDate = reversal.PaymentDate,
+                Debit = 0m,
+                Credit = amount,
+                BalanceAfter = runningBalance,
+                Customer = customer,
+                CustomerPayment = reversal,
+                CustomerSale = sale
+            };
+        }
+
         // A cross-ledger settlement (see PartySettlement): what we owe this party as a supplier
         // pays off what they owe us. A positive amount lowers the receivable like a payment;
         // a negative amount (a reversal, when a settled sale is voided) puts it back.

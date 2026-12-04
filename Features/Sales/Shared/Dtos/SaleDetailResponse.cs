@@ -31,6 +31,9 @@ namespace Inventory_Management_System.Features.Sales.Shared.Dtos
         // Value of goods taken back by sales returns (TotalAmount itself is never reduced by one).
         decimal ReturnedAmount = 0,
         // Paid money released from this invoice by earlier edits and not used elsewhere.
-        decimal ReleasedPayment = 0
+        decimal ReleasedPayment = 0,
+        // Cash sale only: the cash receipts this invoice recorded itself, which an edit to Credit
+        // reverses (the invoice is then due again). Payments made through Customer Payments stay.
+        decimal ReversibleOnCredit = 0
     );
 }

@@ -51,6 +51,14 @@ namespace Inventory_Management_System.Database
             ("MenuActionRoutes.ProductUnitsView", "/products", "view", [UomList]),
             ("MenuActionRoutes.ProductUnitsCreate", "/products", "create", [UomList]),
             ("MenuActionRoutes.ProductUnitsUpdate", "/products", "update", [UomList]),
+            // Scan a serial number on the sale screen before picking a product.
+            ("MenuActionRoutes.SaleSerialLookupCreate", "/sales", "create", [SerialLookup]),
+            ("MenuActionRoutes.SaleSerialLookupEdit", "/sales", "edit", [SerialLookup]),
+            ("MenuActionRoutes.QuotationSerialLookup", "/quotations", "convert", [SerialLookup]),
+            // Scan a product barcode, SKU or serial number on the sale screen.
+            ("MenuActionRoutes.SaleItemLookupCreate", "/sales", "create", [SaleItemLookup]),
+            ("MenuActionRoutes.SaleItemLookupEdit", "/sales", "edit", [SaleItemLookup]),
+            ("MenuActionRoutes.QuotationItemLookup", "/quotations", "convert", [SaleItemLookup]),
         ];
 
         // Whole actions added to an existing page after MenuActionDefaults.v1 had already run
@@ -58,7 +66,7 @@ namespace Inventory_Management_System.Database
         // action, and an admin ticks them for other roles in Users & Roles.
         private static readonly (string SeedName, string MenuRoute, string Name, string Code, string[] ApiRoutes)[] ActionAdditions =
         [
-            ("MenuActionAdded.SaleEdit", "/sales", "Edit Invoice", "edit", [EditSale, ProductSearch, "GET /get-available-serials"]),
+            ("MenuActionAdded.SaleEdit", "/sales", "Edit Invoice", "edit", [EditSale, ProductSearch, "GET /get-available-serials", SerialLookup]),
             ("MenuActionAdded.PurchaseEdit", "/purchases", "Edit Approved Purchase", "edit", [EditPurchase, ProductSearch, "POST /check-serial-numbers"]),
             ("MenuActionAdded.SaleCancel", "/sales", "Delete Invoice", "cancel", [CancelSale]),
             ("MenuActionAdded.PurchaseCancel", "/purchases", "Delete Approved Purchase", "cancel", [CancelPurchase]),
@@ -74,6 +82,8 @@ namespace Inventory_Management_System.Database
         ];
 
         private const string UomList = "GET /get-all-units-of-measure";
+        private const string SerialLookup = "GET /find-sale-serial";
+        private const string SaleItemLookup = "GET /find-sale-item";
         private const string CancelSale = "POST /cancel-sale/{id:int}";
         private const string CancelPurchase = "POST /cancel-purchase-order/{id:int}";
         private const string EditSale = "PUT /edit-sale/{id:int}";
@@ -98,7 +108,55 @@ namespace Inventory_Management_System.Database
         private sealed record PageAddition(
             string SeedName, string Route, string Name, string SiblingRoute, string Permission,
             ActionDef[] Actions, string[] SalesmanCodes,
-            bool InsertBefore = false, string[]? ShareWithRolesOn = null);
+            bool InsertBefore = false, string[]? ShareWithRolesOn = null, string Icon = "");
+
+        // POS (Features/Pos). The same lists serve new databases (Defaults) and existing ones
+        // (PageAdditions).
+        private static ActionDef[] PosActions() =>
+        [
+            // Opening the till: settings, the product grid, scanning, customers and the
+            // letterhead the receipt prints.
+            View("sales.view", "GET /get-pos-settings", "GET /get-pos-products", "GET /find-pos-item",
+                "GET /get-all-categories", "GET /get-customer-by-phone", "GET /get-company-setting",
+                Customers, Branches),
+            Step("Complete Sale", "create", "sales.manage", "POST /create-pos-sale", "GET /get-available-serials"),
+            Step("Hold Sale", "hold", "sales.manage", "POST /hold-pos-sale"),
+            Step("Resume Held Sale", "resume", "sales.manage", "GET /get-pos-held-sales"),
+            Step("Cancel Sale", "cancel", "sales.manage", "DELETE /delete-pos-held-sale/{id:int}"),
+            // No API route of its own: create-pos-sale checks this action when a price is
+            // changed or a discount is given. Admin only until an admin grants it.
+            Step("Give Discount", "discount", "admin"),
+        ];
+
+        private static ActionDef[] PosSettingsActions() =>
+        [
+            View("admin", "GET /get-pos-settings", Customers, Branches),
+            Update("admin", "PUT /save-pos-settings"),
+        ];
+
+        // Print Barcode and Barcode & Label Settings (Features/Barcodes). The same lists serve new
+        // databases (Defaults) and existing ones (PageAdditions).
+        private static ActionDef[] BarcodeLabelActions() =>
+        [
+            // Opening the page: templates, the product picker, serial numbers, the shop's name
+            // and the print history.
+            View("products.view", "GET /get-barcode-settings", "GET /get-label-templates", ProductSearch,
+                "GET /get-all-serials", "GET /get-company-setting", "GET /get-label-print-jobs",
+                "GET /get-label-print-job/{id:int}", Branches),
+            Step("Print / Download", "print", "products.view", "POST /create-label-print-job"),
+            Step("Generate Barcode", "generate", "products.manage", "POST /generate-barcodes",
+                "PUT /assign-barcode/{id:int}"),
+        ];
+
+        private static ActionDef[] BarcodeSettingsActions() =>
+        [
+            View("admin", "GET /get-barcode-settings", "GET /get-label-templates"),
+            Update("admin", "PUT /save-barcode-settings", "POST /create-label-template",
+                "PUT /update-label-template/{id:int}", "DELETE /delete-label-template/{id:int}"),
+        ];
+
+        // What the Salesman role gets on the POS page: everything except giving discounts.
+        private static readonly string[] PosSalesmanCodes = ["view", "create", "hold", "resume", "cancel"];
 
         // The report pages the Report Center links to.
         private static readonly string[] ReportPages =
@@ -117,7 +175,7 @@ namespace Inventory_Management_System.Database
                 Update("products.manage", "PUT /update-units-of-measure/{id:int}"),
                 Delete("products.manage", "DELETE /delete-units-of-measure/{id:int}"),
             ],
-            []),
+            [], Icon: "Ruler"),
             new("MenuPage.PriceQuotation", "/quotations", "Price Quotation", "/sales", "sales.view",
             [
                 View("sales.view", QuotationList, QuotationById, Customers),
@@ -128,7 +186,7 @@ namespace Inventory_Management_System.Database
                 Step("Change Status", "status", "sales.manage", "POST /change-quotation-status/{id:int}"),
                 // Makes the sale, so it also needs what the New Sale form reads.
                 Step("Convert to Invoice", "convert", "sales.manage", "POST /convert-quotation-to-sale/{id:int}",
-                    QuotationById, ProductSearch, "GET /get-available-serials", Branches),
+                    QuotationById, ProductSearch, "GET /get-available-serials", SerialLookup, SaleItemLookup, Branches),
             ],
             ["view", "create", "update", "print", "status", "convert"]),
             // The Reports home page. It calls no API of its own (each report keeps its own
@@ -158,6 +216,20 @@ namespace Inventory_Management_System.Database
                 Step("Cancel Return", "cancel", "purchases.manage", "POST /cancel-purchase-return/{id:int}"),
             ],
             [], ShareWithRolesOn: ["/purchases"]),
+            // The POS till, first in the Sales menu. The Salesman role may sell, hold, resume and
+            // cancel; discounts and every other role are granted by an admin.
+            new("MenuPage.Pos", "/pos", "POS", "/sales", "sales.view",
+                PosActions(), PosSalesmanCodes, InsertBefore: true),
+            // Admin Panel > Configuration > POS Settings. Admins only.
+            new("MenuPage.PosSettings", "/pos-settings", "POS Settings", "/company-setup", "admin",
+                PosSettingsActions(), [], Icon: "Store"),
+            // Catalog > Print Barcode. Whoever already works with Products may open it and print;
+            // making or changing barcodes is granted by an admin.
+            new("MenuPage.BarcodeLabels", "/barcode-labels", "Print Barcode", "/units-of-measure", "products.view",
+                BarcodeLabelActions(), ["view", "print"], ShareWithRolesOn: ["/products"], Icon: "Barcode"),
+            // Admin Panel > Configuration > Barcode & Label Settings. Admins only.
+            new("MenuPage.BarcodeSettings", "/barcode-settings", "Barcode & Label Settings", "/pos-settings", "admin",
+                BarcodeSettingsActions(), [], Icon: "ScanBarcode"),
         ];
 
         private static readonly Dictionary<string, ActionDef[]> Defaults = new(StringComparer.OrdinalIgnoreCase)
@@ -211,6 +283,8 @@ namespace Inventory_Management_System.Database
                 Update("products.manage", "PUT /update-units-of-measure/{id:int}"),
                 Delete("products.manage", "DELETE /delete-units-of-measure/{id:int}"),
             ],
+            ["/barcode-labels"] = BarcodeLabelActions(),
+            ["/barcode-settings"] = BarcodeSettingsActions(),
             ["/purchases"] =
             [
                 View("purchases.view", "GET /get-all-purchase-orders", "GET /get-purchase-order/{id:int}",
@@ -248,18 +322,21 @@ namespace Inventory_Management_System.Database
             [
                 View("sales.view", "GET /get-all-sales", "GET /get-sale/{id:int}", "GET /get-invoice-customer-ledger",
                     SaleChallan, SaleEdits, Branches),
-                Create("sales.manage", "POST /create-sale", ProductSearch, "GET /get-available-serials",
-                    "GET /get-customer-by-phone", Customers, Branches),
+                Create("sales.manage", "POST /create-sale", ProductSearch, "GET /get-available-serials", SerialLookup,
+                    SaleItemLookup, "GET /get-customer-by-phone", Customers, Branches),
                 // Money and stock are committed when a sale is made; only its remark can change.
                 // Goods coming back go through Sales Return (/sales-returns).
                 Step("Update Remarks", "update", "sales.manage", "PUT /update-sale-remarks/{id:int}"),
                 // Changing a completed invoice (lines, prices, discount, tax): stock, payments and
                 // cross-ledger settlement are adjusted with it. Admin only until an admin grants it.
-                Step("Edit Invoice", "edit", "admin", EditSale, ProductSearch, "GET /get-available-serials"),
+                Step("Edit Invoice", "edit", "admin", EditSale, ProductSearch, "GET /get-available-serials", SerialLookup,
+                    SaleItemLookup),
                 // Deleting a completed invoice cancels it: stock, receivable and settlement are
                 // reversed, the record stays. Admin only until an admin grants it.
                 Step("Delete Invoice", "cancel", "admin", CancelSale),
             ],
+            ["/pos"] = PosActions(),
+            ["/pos-settings"] = PosSettingsActions(),
             ["/customers"] =
             [
                 View("customers.view", Customers, "GET /get-customer-by-phone"),
@@ -437,6 +514,7 @@ namespace Inventory_Management_System.Database
             ("/products", ["view"]),
             ("/inventory", ["view"]),
             ("/sales", ["view", "create", "update"]),
+            ("/pos", PosSalesmanCodes),
             ("/customers", ["view", "create", "update"]),
             ("/customers/ledger", ["view"]),
             ("/customers/accounts", ["view", "payment"]),
@@ -582,6 +660,7 @@ namespace Inventory_Management_System.Database
                         Name = page.Name,
                         FrontendRoute = page.Route,
                         Permission = page.Permission,
+                        Icon = page.Icon,
                         IsLeaf = true,
                         MenuOrder = order,
                         SubmoduleId = sibling.SubmoduleId,

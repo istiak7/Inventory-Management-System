@@ -19,7 +19,8 @@ namespace Inventory_Management_System.Shared
             AppDbContext db,
             IQueryable<string> existingNumbers,
             string prefix,
-            CancellationToken cancellationToken)
+            CancellationToken cancellationToken,
+            int digits = 4)
         {
             await db.Database.ExecuteSqlInterpolatedAsync(
                 $"SELECT pg_advisory_xact_lock(hashtext({prefix}))", cancellationToken);
@@ -37,7 +38,7 @@ namespace Inventory_Management_System.Shared
             if (latest != null && int.TryParse(latest[prefix.Length..], out var lastSequence))
                 next = lastSequence + 1;
 
-            return prefix + next.ToString("D4");
+            return prefix + next.ToString("D" + digits);
         }
     }
 }

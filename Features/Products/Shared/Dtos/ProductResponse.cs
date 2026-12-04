@@ -19,6 +19,8 @@ namespace Inventory_Management_System.Features.Products.Shared.Dtos
         // The unit the product is counted in; null only for rows made before units existed.
         int? UnitOfMeasureId = null,
         string? UomName = null,
-        string? UomShortName = null
+        string? UomShortName = null,
+        // Barcode of the product's first variant; empty when it has none.
+        string Barcode = ""
     );
 }

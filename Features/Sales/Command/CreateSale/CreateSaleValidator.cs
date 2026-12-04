@@ -66,6 +66,10 @@ namespace Inventory_Management_System.Features.Sales.Command.CreateSale
                 .Must(SalePaymentTypes.IsValid)
                 .WithMessage($"Payment type must be one of: {SalePaymentTypes.Allowed}.");
 
+            RuleFor(x => x.Payment!.PaymentMethod!)
+                .KnownPaymentMethod()
+                .When(x => !string.IsNullOrWhiteSpace(x.Payment?.PaymentMethod));
+
             RuleFor(x => x.Payment!.Amount)
                 .GreaterThan(0)
                 .When(x => x.Payment?.Amount.HasValue == true)
