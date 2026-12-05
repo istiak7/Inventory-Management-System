@@ -162,6 +162,14 @@ namespace Inventory_Management_System.Database
         // What the Salesman role gets on the POS page: everything except giving discounts.
         private static readonly string[] PosSalesmanCodes = ["view", "create", "hold", "resume", "cancel"];
 
+        // Reports > Due List (Features/Reports/Queries/GetDueListReport). The same list serves new
+        // databases (Defaults) and existing ones (PageAdditions).
+        private static ActionDef[] DueListActions() =>
+        [
+            View("reports.view", "GET /get-due-list-report", Customers, Branches),
+            Step("Export", "export", "reports.view", "GET /export-due-list-report"),
+        ];
+
         // The report pages the Report Center links to.
         private static readonly string[] ReportPages =
         [
@@ -201,6 +209,10 @@ namespace Inventory_Management_System.Database
                 View("reports.view"),
             ],
             [], InsertBefore: true, ShareWithRolesOn: ReportPages),
+            // Reports > Due List, after Customer Sales. Every role that already reads Customer Sales
+            // may view it (the same invoices' dues); exporting is granted by an admin.
+            new("MenuPage.DueListReport", "/reports/due-list", "Due List", "/reports/party-sales", "reports.view",
+                DueListActions(), [], ShareWithRolesOn: ["/reports/party-sales"]),
             // Partial returns of a sale's lines. Whoever already works on Sales may view and make
             // returns; cancelling one is granted by an admin.
             new("MenuPage.SalesReturn", "/sales-returns", "Sales Return", "/sales", "sales.view",
@@ -430,6 +442,7 @@ namespace Inventory_Management_System.Database
                 View("reports.view", "GET /get-party-sales-report", Customers, Branches),
                 Step("Export", "export", "reports.view", "GET /export-party-sales-report"),
             ],
+            ["/reports/due-list"] = DueListActions(),
             ["/reports/party-purchase"] =
             [
                 View("reports.view", "GET /get-party-purchase-report", Suppliers, Branches),

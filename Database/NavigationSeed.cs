@@ -76,6 +76,7 @@ namespace Inventory_Management_System.Database
                         Page("Report Center", "/reports", "", "reports.view"),
                         Page("Party Ledger", "/reports/ledger", "", "reports.view"),
                         Page("Customer Sales", "/reports/party-sales", "", "reports.view"),
+                        Page("Due List", "/reports/due-list", "", "reports.view"),
                         Page("Supplier Purchases", "/reports/party-purchase", "", "reports.view"),
                         Page("Payments", "/reports/payments", "", "reports.view"),
                         Page("Office Expenses", "/reports/expenses", "", "reports.view"),
