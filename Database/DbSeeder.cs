@@ -49,9 +49,9 @@ namespace Inventory_Management_System.Database
                 await MenuActionSeed.AddRoutesAsync(db, knownApiRoutes, logger, cancellationToken);
                 // Pages added since (menu row if missing, its actions, Salesman's grants), once each.
                 await MenuActionSeed.AddPagesAsync(db, knownApiRoutes, logger, cancellationToken);
-                // POS and POS Settings in their own "POS" module (moved once on older databases).
-                await NavigationSeed.MovePosToOwnModuleAsync(db, logger, cancellationToken);
-            await NavigationSeed.MovePosSettingsToAdminAsync(db, logger, cancellationToken);
+                // POS as a submodule of Inventory, POS Settings in Admin Panel (moved once on older databases).
+                await NavigationSeed.MovePosIntoInventoryAsync(db, logger, cancellationToken);
+                await NavigationSeed.MovePosSettingsToAdminAsync(db, logger, cancellationToken);
                 // Whole actions added to existing pages since (e.g. Sales > Edit Invoice), once each.
                 await MenuActionSeed.AddActionsAsync(db, knownApiRoutes, logger, cancellationToken);
                 // Actions whose API was removed since (e.g. Sale Void), soft-deleted once each.

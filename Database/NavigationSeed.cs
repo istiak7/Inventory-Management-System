@@ -8,12 +8,11 @@ namespace Inventory_Management_System.Database
     // Icons are lucide icon names; the frontend maps them to components.
     public static class NavigationSeed
     {
-        private const string PosModuleName = "POS";
-        private const string PosModuleIcon = "Store";
-        private const string PosSubmoduleName = "Point of Sale";
+        private const string InventoryModuleName = "Inventory";
+        private const string PosSubmoduleName = "POS";
         private const string PosRoute = "/pos";
         private const string PosSettingsRoute = "/pos-settings";
-        private const string PosModuleSeedName = "MenuModule.Pos";
+        private const string PosSubmoduleSeedName = "MenuModule.PosInInventory";
         private const string PosSettingsSeedName = "MenuModule.PosSettingsInAdmin";
         private const string AdminModuleName = "Admin Panel";
         private const string ConfigurationFolderName = "Configuration";
@@ -31,9 +30,11 @@ namespace Inventory_Management_System.Database
         private static Item Folder(string name, string icon, params Item[] children) =>
             new(name, Icon: icon, Children: children);
 
+        // One entry per submodule; entries with the same module name share that module. A module
+        // with two or more submodules shows them as a switch in the header (Operations | POS).
         private static readonly (string Module, string Icon, string Submodule, Item[] Menus)[] Tree =
         [
-            ("Inventory", "Boxes", "Operations",
+            (InventoryModuleName, "Boxes", "Operations",
             [
                 Folder("General", "",
                     Page("Dashboard", "/dashboard", "LayoutDashboard", "dashboard.view")),
@@ -84,8 +85,8 @@ namespace Inventory_Management_System.Database
                 Folder("Data Upload", "",
                     Page("Data Upload", "/data-upload", "FileUp")),
             ]),
-            // The till is its own module: a cashier opens it and sees nothing else.
-            (PosModuleName, PosModuleIcon, PosSubmoduleName,
+            // The till is its own part of Inventory: a cashier opens it and sees nothing else.
+            (InventoryModuleName, "Boxes", PosSubmoduleName,
             [
                 Page("POS", PosRoute, "Store", "sales.view"),
             ]),
@@ -111,73 +112,119 @@ namespace Inventory_Management_System.Database
         {
             if (await db.AppModules.AnyAsync(cancellationToken)) return;
 
-            for (var m = 0; m < Tree.Length; m++)
+            var modules = new List<AppModule>();
+            foreach (var (moduleName, icon, submoduleName, menus) in Tree)
             {
-                var (moduleName, icon, submoduleName, menus) = Tree[m];
-                var module = new AppModule { Name = moduleName, Icon = icon, DisplayOrder = m + 1 };
-                var submodule = new AppSubmodule { Name = submoduleName, DisplayOrder = 1, Module = module };
+                var module = modules.FirstOrDefault(m => m.Name == moduleName);
+                if (module == null)
+                {
+                    module = new AppModule { Name = moduleName, Icon = icon, DisplayOrder = modules.Count + 1 };
+                    modules.Add(module);
+                    db.AppModules.Add(module);
+                }
+
+                var submodule = new AppSubmodule { Name = submoduleName, DisplayOrder = module.Submodules.Count + 1, Module = module };
                 module.Submodules.Add(submodule);
 
                 for (var i = 0; i < menus.Length; i++)
                     submodule.Menus.Add(ToMenu(menus[i], i + 1, submodule, null));
-
-                db.AppModules.Add(module);
             }
 
             await db.SaveChangesAsync(cancellationToken);
         }
 
-        // Databases made before POS was its own module have the POS page under Sales. This moves it
-        // into a "POS" module, once (SeedHistory). POS Settings stays in Admin Panel > Configuration.
-        // The menu keeps its id, so its actions and every role's grants stay.
-        public static async Task MovePosToOwnModuleAsync(AppDbContext db, ILogger logger, CancellationToken cancellationToken)
+        // POS is a submodule of Inventory, beside Operations (the header's "Operations | POS"
+        // switch), not a module of its own. A database where the POS page is anywhere else (its
+        // own "POS" module, or under Sales on the oldest ones) gets it moved, once (SeedHistory).
+        // The menu keeps its id, so its actions and every role's grants stay. The module the page
+        // leaves is removed when nothing else is left in it.
+        public static async Task MovePosIntoInventoryAsync(AppDbContext db, ILogger logger, CancellationToken cancellationToken)
         {
-            if (await db.SeedHistory.AnyAsync(s => s.Name == PosModuleSeedName, cancellationToken)) return;
+            if (await db.SeedHistory.AnyAsync(s => s.Name == PosSubmoduleSeedName, cancellationToken)) return;
 
             const int active = (int)Entities.Common.EntityConstant.EntityStatus.Active;
-            string[] routes = [PosRoute];
-            var pages = await db.AppMenus
+            const int deleted = (int)Entities.Common.EntityConstant.EntityStatus.Deleted;
+            var outcome = "POS page not found";
+
+            var page = await db.AppMenus
                 .Include(m => m.Submodule).ThenInclude(s => s.Module)
-                .Where(m => m.IsActive == active && routes.Contains(m.FrontendRoute))
-                .ToListAsync(cancellationToken);
+                .FirstOrDefaultAsync(m => m.IsActive == active && m.FrontendRoute == PosRoute, cancellationToken);
 
-            // Already there on a new database (the tree above), or the admin removed the pages.
-            var toMove = pages.Where(p => p.Submodule.Module.Name != PosModuleName).ToList();
-            if (toMove.Count > 0)
+            // Inventory by its name; if an admin renamed it, the module that holds the Sales page.
+            var inventory = await db.AppModules
+                .Include(m => m.Submodules)
+                .FirstOrDefaultAsync(m => m.IsActive == active && m.Name == InventoryModuleName, cancellationToken);
+            if (inventory == null)
             {
-                var module = await db.AppModules
+                var inventoryId = await db.AppMenus
+                    .Where(m => m.IsActive == active && m.FrontendRoute == "/sales")
+                    .Select(m => (int?)m.Submodule.ModuleId)
+                    .FirstOrDefaultAsync(cancellationToken);
+                inventory = await db.AppModules
                     .Include(m => m.Submodules)
-                    .FirstOrDefaultAsync(m => m.IsActive == active && m.Name == PosModuleName, cancellationToken);
-                if (module == null)
-                {
-                    // Second in the launcher, after Inventory; the modules behind it move one down.
-                    var later = await db.AppModules.Where(m => m.DisplayOrder >= 2).ToListAsync(cancellationToken);
-                    foreach (var m in later) m.DisplayOrder++;
-                    module = new AppModule { Name = PosModuleName, Icon = PosModuleIcon, DisplayOrder = 2, CreatedAt = DateTime.UtcNow };
-                    db.AppModules.Add(module);
-                }
+                    .FirstOrDefaultAsync(m => m.IsActive == active && m.Id == inventoryId, cancellationToken);
+            }
 
-                var submodule = module.Submodules.FirstOrDefault(s => s.IsActive == active);
-                if (submodule == null)
-                {
-                    submodule = new AppSubmodule { Name = PosSubmoduleName, DisplayOrder = 1, Module = module, CreatedAt = DateTime.UtcNow };
-                    module.Submodules.Add(submodule);
-                }
+            if (page != null && inventory == null)
+            {
+                outcome = "Inventory module not found, POS page left where it is";
+            }
+            else if (page != null && inventory != null)
+            {
+                var from = page.Submodule;
+                var target = from.ModuleId == inventory.Id && page.ParentId == null && from.Name == PosSubmoduleName
+                    ? from
+                    : inventory.Submodules.FirstOrDefault(s => s.IsActive == active && s.Name == PosSubmoduleName);
 
-                foreach (var page in toMove)
+                if (target == from)
                 {
-                    page.Submodule = submodule;
+                    outcome = "already in place";
+                }
+                else
+                {
+                    if (target == null)
+                    {
+                        var last = inventory.Submodules.Where(s => s.IsActive != deleted).Max(s => (int?)s.DisplayOrder) ?? 0;
+                        target = new AppSubmodule { Name = PosSubmoduleName, DisplayOrder = last + 1, Module = inventory, CreatedAt = DateTime.UtcNow };
+                        inventory.Submodules.Add(target);
+                    }
+
+                    page.Submodule = target;
                     page.ParentId = null;
                     page.Parent = null;
                     page.MenuOrder = 1;
                     // Top-level pages show an icon; under the Sales folder the POS page had none.
-                    page.Icon = "Store";
+                    if (string.IsNullOrWhiteSpace(page.Icon)) page.Icon = "Store";
+                    page.UpDatedAt = DateTime.UtcNow;
+                    outcome = $"moved from {from.Module.Name} > {from.Name}";
+
+                    // The old "POS" module: gone once it is empty. A module that still has other
+                    // menus (or was Inventory itself) is left alone.
+                    if (from.ModuleId != inventory.Id)
+                    {
+                        var submoduleBusy = await db.AppMenus
+                            .AnyAsync(m => m.SubmoduleId == from.Id && m.Id != page.Id && m.IsActive != deleted, cancellationToken);
+                        if (!submoduleBusy)
+                        {
+                            from.Delete();
+                            from.UpDatedAt = DateTime.UtcNow;
+
+                            var moduleBusy = await db.AppSubmodules
+                                .AnyAsync(s => s.ModuleId == from.ModuleId && s.Id != from.Id && s.IsActive != deleted, cancellationToken);
+                            if (!moduleBusy)
+                            {
+                                from.Module.Delete();
+                                from.Module.UpDatedAt = DateTime.UtcNow;
+                                outcome += ", empty module removed";
+                            }
+                        }
+                    }
                 }
             }
 
-            db.SeedHistory.Add(new SeedHistory { Name = PosModuleSeedName, CreatedAt = DateTime.UtcNow });
+            db.SeedHistory.Add(new SeedHistory { Name = PosSubmoduleSeedName, CreatedAt = DateTime.UtcNow });
             await db.SaveChangesAsync(cancellationToken);
-            logger.LogInformation("Menu module seed {SeedName}: {Count} page(s) moved to the POS module", PosModuleSeedName, toMove.Count);
+            logger.LogInformation("Menu module seed {SeedName}: {Outcome}", PosSubmoduleSeedName, outcome);
         }
 
         // POS Settings belongs in Admin Panel > Configuration. A database where it was put in the
