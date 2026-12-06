@@ -249,6 +249,27 @@ namespace Inventory_Management_System.Database
                 BarcodeSettingsActions(), [], Icon: "ScanBarcode"),
         ];
 
+        // The Purchase page's "Supplier Ledger" tab: what the Supplier Ledger page's View action
+        // allowed before the two pages became one.
+        private static ActionDef SupplierLedgerAction() =>
+            Step("Supplier Ledger", "ledger", "suppliers.view", "GET /get-supplier-transactions", Suppliers,
+                "GET /get-invoice-supplier-ledger", Branches);
+
+        // Pages folded into another page after MenuActionDefaults.v1 (once each, SeedHistory name).
+        // The old page's content becomes one action on the page it moved into: every role that
+        // held any action on the old page gets that action, so nobody gains or loses access. Then
+        // the old menu row and its actions are soft-deleted, so it leaves the navigation, System
+        // Setup and the Users & Roles grid. A new database never had the old page (NavigationSeed)
+        // and already has the action (Defaults); the merge only records itself there.
+        private sealed record PageMerge(string SeedName, string FromRoute, string IntoRoute, ActionDef Action);
+
+        private static readonly PageMerge[] PageMerges =
+        [
+            // Purchasing > Supplier Ledger (with its "Pending Orders - Awaiting Approval" list) is
+            // now a tab of Purchasing > Purchase.
+            new("MenuPageMerged.SupplierLedgerIntoPurchase", "/suppliers/ledger", "/purchases", SupplierLedgerAction()),
+        ];
+
         private static readonly Dictionary<string, ActionDef[]> Defaults = new(StringComparer.OrdinalIgnoreCase)
         {
             // ---------------------------------------------------------------- Inventory module
@@ -317,6 +338,8 @@ namespace Inventory_Management_System.Database
                 // Deleting an APPROVED purchase cancels it: stock, payable and settlement are reversed,
                 // the record stays. Admin only until an admin grants it.
                 Step("Delete Approved Purchase", "cancel", "admin", CancelPurchase),
+                // The page's Supplier Ledger tab (the old Supplier Ledger page, see PageMerges).
+                SupplierLedgerAction(),
             ],
             ["/suppliers"] =
             [
@@ -324,10 +347,6 @@ namespace Inventory_Management_System.Database
                 Create("suppliers.manage", "POST /create-suppliers"),
                 Update("suppliers.manage", "PUT /update-suppliers/{id:int}", "GET /get-suppliers/{id:int}"),
                 Delete("suppliers.manage", "DELETE /delete-suppliers/{id:int}"),
-            ],
-            ["/suppliers/ledger"] =
-            [
-                View("suppliers.view", "GET /get-supplier-transactions", Suppliers, "GET /get-invoice-supplier-ledger", Branches),
             ],
             ["/suppliers/accounts"] =
             [
@@ -826,6 +845,86 @@ namespace Inventory_Management_System.Database
                 await db.SaveChangesAsync(cancellationToken);
                 logger.LogInformation("Menu action seed {SeedName}: {Count} action(s) removed from {MenuRoute}",
                     seedName, actions.Count, menuRoute);
+            }
+        }
+
+        // Applies PageMerges (see there). Runs after the other menu seeds.
+        public static async Task MergePagesAsync(
+            AppDbContext db,
+            IReadOnlySet<string> knownRoutes,
+            ILogger logger,
+            CancellationToken cancellationToken)
+        {
+            const int active = (int)EntityStatus.Active;
+
+            foreach (var merge in PageMerges)
+            {
+                if (await db.SeedHistory.AnyAsync(s => s.Name == merge.SeedName, cancellationToken)) continue;
+
+                var into = await db.AppMenus
+                    .Include(m => m.Actions)
+                    .FirstOrDefaultAsync(m => m.IsActive == active && m.FrontendRoute == merge.IntoRoute, cancellationToken);
+                if (into == null)
+                {
+                    logger.LogWarning("Menu page merge {SeedName}: page {Route} not found, nothing merged",
+                        merge.SeedName, merge.IntoRoute);
+                    continue;
+                }
+
+                var action = into.Actions.FirstOrDefault(a => a.IsActive == active && a.ComponentCode == merge.Action.Code);
+                if (action == null)
+                {
+                    action = new AppMenuAction
+                    {
+                        Menu = into,
+                        Name = merge.Action.Name,
+                        ComponentCode = merge.Action.Code,
+                        ApiRoutes = merge.Action.Routes.Where(knownRoutes.Contains).Distinct().ToList(),
+                        CreatedAt = DateTime.UtcNow,
+                    };
+                    db.AppMenuActions.Add(action);
+                }
+
+                var granted = 0;
+                var from = await db.AppMenus
+                    .Include(m => m.Actions)
+                    .FirstOrDefaultAsync(m => m.IsActive == active && m.FrontendRoute == merge.FromRoute, cancellationToken);
+                if (from != null)
+                {
+                    var oldActions = from.Actions.Where(a => a.IsActive == active).ToList();
+                    var oldActionIds = oldActions.Select(a => a.Id).ToList();
+
+                    var roleIds = await db.RoleMenuActions
+                        .Where(g => g.IsActive == active && oldActionIds.Contains(g.MenuActionId))
+                        .Select(g => g.RoleId)
+                        .Distinct()
+                        .ToListAsync(cancellationToken);
+                    var already = action.Id == 0
+                        ? []
+                        : await db.RoleMenuActions
+                            .Where(g => g.MenuActionId == action.Id)
+                            .Select(g => g.RoleId)
+                            .ToListAsync(cancellationToken);
+                    foreach (var roleId in roleIds.Except(already).ToList())
+                    {
+                        db.RoleMenuActions.Add(new RoleMenuAction { RoleId = roleId, MenuAction = action });
+                        granted++;
+                    }
+
+                    foreach (var old in oldActions)
+                    {
+                        old.Delete();
+                        old.UpDatedAt = DateTime.UtcNow;
+                    }
+                    from.Delete();
+                    from.UpDatedAt = DateTime.UtcNow;
+                }
+
+                db.SeedHistory.Add(new SeedHistory { Name = merge.SeedName, CreatedAt = DateTime.UtcNow });
+                await db.SaveChangesAsync(cancellationToken);
+                logger.LogInformation(
+                    "Menu page merge {SeedName}: {From} folded into {Into} (old menu removed = {Removed}, {Granted} role(s) granted)",
+                    merge.SeedName, merge.FromRoute, merge.IntoRoute, from != null, granted);
             }
         }
 
