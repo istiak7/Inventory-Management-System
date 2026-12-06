@@ -48,6 +48,20 @@ namespace Inventory_Management_System.Shared.Extensions.DependencyExtensions
                                     context.Fail("The user's role, branch or status has changed since this token was issued.");
                                 }
                             },
+
+                            // Browsers cannot set the Authorization header on a WebSocket handshake,
+                            // so for the SignalR hub the token arrives in the "access_token" query
+                            // string instead. We only trust it on the /hubs path.
+                            OnMessageReceived = context =>
+                            {
+                                var accessToken = context.Request.Query["access_token"];
+                                var path = context.HttpContext.Request.Path;
+                                if (!string.IsNullOrEmpty(accessToken) && path.StartsWithSegments("/hubs"))
+                                {
+                                    context.Token = accessToken;
+                                }
+                                return Task.CompletedTask;
+                            },
                         };
                     });
         }

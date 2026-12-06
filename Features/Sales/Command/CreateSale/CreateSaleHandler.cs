@@ -3,6 +3,7 @@ using Inventory_Management_System.Entities;
 using Inventory_Management_System.Entities.Common;
 using Inventory_Management_System.Features.Customers.Shared;
 using Inventory_Management_System.Features.Parties.Shared;
+using Inventory_Management_System.Features.Realtime;
 using Inventory_Management_System.Features.Sales.Shared;
 using Inventory_Management_System.Features.Sales.Shared.Dtos;
 using Inventory_Management_System.Shared;
@@ -16,6 +17,7 @@ namespace Inventory_Management_System.Features.Sales.Command.CreateSale
 {
     public class CreateSaleHandler(
         AppDbContext _dbContext,
+        IMediator _mediator,
         ILogger<CreateSaleHandler> _logger
     ) : IRequestHandler<CreateSaleCommand, Result>
     {
@@ -391,6 +393,9 @@ namespace Inventory_Management_System.Features.Sales.Command.CreateSale
 
                 await _dbContext.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
+
+                await _mediator.Publish(new SaleChanged(sale.BranchId, sale.Id, sale.Status.ToString()), cancellationToken);
+                await _mediator.Publish(new StockChanged(sale.BranchId, null), cancellationToken);
 
                 var response = new SaleResponse(
                     sale.Id, sale.CustomerId, sale.BranchId, sale.SaleDate, sale.InvoiceNumber,

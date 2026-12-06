@@ -2,6 +2,7 @@ using Inventory_Management_System.Database;
 using Inventory_Management_System.Entities;
 using Inventory_Management_System.Entities.Common;
 using Inventory_Management_System.Features.Quotations.Shared;
+using Inventory_Management_System.Features.Realtime;
 using Inventory_Management_System.Shared;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -13,6 +14,7 @@ namespace Inventory_Management_System.Features.Quotations.Command.CreateQuotatio
     // no stock, inventory transaction, customer ledger or payment rows.
     public class CreateQuotationHandler(
         AppDbContext _dbContext,
+        IMediator _mediator,
         ILogger<CreateQuotationHandler> _logger
     ) : IRequestHandler<CreateQuotationCommand, Result>
     {
@@ -61,6 +63,8 @@ namespace Inventory_Management_System.Features.Quotations.Command.CreateQuotatio
                 await _dbContext.Quotations.AddAsync(quotation, cancellationToken);
                 await _dbContext.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
+
+                await _mediator.Publish(new QuotationChanged(quotation.BranchId, quotation.Id, quotation.Status.ToString()), cancellationToken);
 
                 return new Result
                 {

@@ -1,6 +1,7 @@
 using Inventory_Management_System.Database;
 using Inventory_Management_System.Entities.Common;
 using Inventory_Management_System.Features.Pos.Shared;
+using Inventory_Management_System.Features.Realtime;
 using Inventory_Management_System.Features.Sales.Command.CreateSale;
 using Inventory_Management_System.Features.Sales.Shared.Dtos;
 using Inventory_Management_System.Shared;
@@ -208,6 +209,9 @@ namespace Inventory_Management_System.Features.Pos.Command.CreatePosSale
                 var saleResult = await _mediator.Send(command, cancellationToken);
                 if (!saleResult.IsSuccess || saleResult.Data is not SaleResponse saved)
                     return saleResult;
+
+                await _mediator.Publish(new SaleChanged(saved.BranchId, saved.Id, saved.Status), cancellationToken);
+                await _mediator.Publish(new StockChanged(saved.BranchId, null), cancellationToken);
 
                 // 200 from the workflow = the key had already been used by a request that arrived
                 // at the same moment; 201 = this request made the sale.

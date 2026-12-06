@@ -5,12 +5,14 @@ using Inventory_Management_System.Shared.Repository;
 using MediatR;
 using Inventory_Management_System.Database;
 using Inventory_Management_System.Features.Parties.Shared;
+using Inventory_Management_System.Features.Realtime;
 
 namespace Inventory_Management_System.Features.Customers.Command.CreateCustomer
 {
     public class CreateCustomerCommandHandler(
         IBaseRepository<Customer> _customerRepository,
         AppDbContext _db,
+        IMediator _mediator,
         ILogger<CreateCustomerCommandHandler> _logger
     ) : IRequestHandler<CreateCustomerCommand, Result>
     {
@@ -66,6 +68,9 @@ namespace Inventory_Management_System.Features.Customers.Command.CreateCustomer
 
                 await _customerRepository.AddAsync(customer, cancellationToken);
                 await _customerRepository.SaveChangesAsync(cancellationToken);
+
+                // Customers are shared across all branches, so tell everyone a new one exists.
+                await _mediator.Publish(new PartyMasterChanged(customer.Id, "Customer"), cancellationToken);
 
                 return new Result
                 {

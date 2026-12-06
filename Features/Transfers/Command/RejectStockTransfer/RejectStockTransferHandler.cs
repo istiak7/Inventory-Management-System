@@ -1,5 +1,6 @@
 using Inventory_Management_System.Database;
 using Inventory_Management_System.Entities.Common;
+using Inventory_Management_System.Features.Realtime;
 using Inventory_Management_System.Features.Transfers.Shared.Dtos;
 using Inventory_Management_System.Entities;
 using Inventory_Management_System.Shared;
@@ -12,6 +13,7 @@ namespace Inventory_Management_System.Features.Transfers.Command.RejectStockTran
 {
     public class RejectStockTransferHandler(
         AppDbContext _dbContext,
+        IMediator _mediator,
         ILogger<RejectStockTransferHandler> _logger
     ) : IRequestHandler<RejectStockTransferCommand, Result>
     {
@@ -40,6 +42,8 @@ namespace Inventory_Management_System.Features.Transfers.Command.RejectStockTran
 
                 await _dbContext.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
+
+                await _mediator.Publish(new TransferChanged(transfer.Id, transfer.SourceBranchId, transfer.DestinationBranchId, transfer.Status.ToString()), cancellationToken);
 
                 var lineResponses = transfer.StockTransferDetails.Select(line => new StockTransferLineResponse(
                     line.Id, line.ProductVariantId, line.ProductVariant.SKU, line.ProductVariant.Product.ProductName,

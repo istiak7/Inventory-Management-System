@@ -1,4 +1,5 @@
 using Inventory_Management_System.Database;
+using Inventory_Management_System.Features.Realtime;
 using Inventory_Management_System.Shared;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -8,6 +9,7 @@ namespace Inventory_Management_System.Features.Products.Command.DeleteProductVar
     // Deletes a variant only while it has never been bought, sold, moved or stocked.
     public class DeleteProductVariantCommandHandler(
         AppDbContext _db,
+        IMediator _mediator,
         ILogger<DeleteProductVariantCommandHandler> _logger
     ) : IRequestHandler<DeleteProductVariantCommand, Result>
     {
@@ -39,6 +41,8 @@ namespace Inventory_Management_System.Features.Products.Command.DeleteProductVar
                 _db.Stocks.RemoveRange(_db.Stocks.IgnoreQueryFilters().Where(s => s.ProductVariantId == id));
                 _db.ProductVariants.Remove(entity);
                 await _db.SaveChangesAsync(cancellationToken);
+
+                await _mediator.Publish(new CatalogChanged(entity.ProductId, id, "Deleted"), cancellationToken);
 
                 return new Result
                 {

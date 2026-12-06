@@ -1,6 +1,7 @@
 using Inventory_Management_System.Database;
 using Inventory_Management_System.Entities;
 using Inventory_Management_System.Entities.Common;
+using Inventory_Management_System.Features.Realtime;
 using Inventory_Management_System.Features.Transfers.Shared;
 using Inventory_Management_System.Shared;
 using MediatR;
@@ -11,6 +12,7 @@ namespace Inventory_Management_System.Features.Transfers.Command.CreateStockTran
 {
     public class CreateStockTransferHandler(
         AppDbContext _dbContext,
+        IMediator _mediator,
         ILogger<CreateStockTransferHandler> _logger
     ) : IRequestHandler<CreateStockTransferCommand, Result>
     {
@@ -53,6 +55,8 @@ namespace Inventory_Management_System.Features.Transfers.Command.CreateStockTran
                 await _dbContext.StockTransfers.AddAsync(transfer, cancellationToken);
                 await _dbContext.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
+
+                await _mediator.Publish(new TransferChanged(transfer.Id, transfer.SourceBranchId, transfer.DestinationBranchId, transfer.Status.ToString()), cancellationToken);
 
                 var response = TransferLineBuilder.ToResponse(transfer, sourceBranch.Name, destinationBranch.Name, built!);
 

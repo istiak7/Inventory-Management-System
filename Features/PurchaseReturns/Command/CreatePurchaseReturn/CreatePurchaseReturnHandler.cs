@@ -3,6 +3,7 @@ using Inventory_Management_System.Entities;
 using Inventory_Management_System.Entities.Common;
 using Inventory_Management_System.Features.Parties.Shared;
 using Inventory_Management_System.Features.PurchaseReturns.Shared;
+using Inventory_Management_System.Features.Realtime;
 using Inventory_Management_System.Features.Returns.Shared;
 using Inventory_Management_System.Shared;
 using Inventory_Management_System.Shared.Extensions.LedgerExtensions;
@@ -23,6 +24,7 @@ namespace Inventory_Management_System.Features.PurchaseReturns.Command.CreatePur
     // The bill's TotalAmount stays; its ReturnedAmount grows by R.
     public class CreatePurchaseReturnHandler(
         AppDbContext _dbContext,
+        IMediator _mediator,
         ILogger<CreatePurchaseReturnHandler> _logger
     ) : IRequestHandler<CreatePurchaseReturnCommand, Result>
     {
@@ -229,6 +231,9 @@ namespace Inventory_Management_System.Features.PurchaseReturns.Command.CreatePur
 
                 await _dbContext.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
+
+                await _mediator.Publish(new StockChanged(purchaseReturn.BranchId, null), cancellationToken);
+                await _mediator.Publish(new PartyChanged(purchaseReturn.BranchId, purchaseReturn.SupplierId, "Supplier"), cancellationToken);
 
                 return new Result
                 {

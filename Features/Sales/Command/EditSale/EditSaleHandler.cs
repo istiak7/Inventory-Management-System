@@ -3,6 +3,7 @@ using Inventory_Management_System.Database;
 using Inventory_Management_System.Entities;
 using Inventory_Management_System.Entities.Common;
 using Inventory_Management_System.Features.Parties.Shared;
+using Inventory_Management_System.Features.Realtime;
 using Inventory_Management_System.Features.Returns.Shared;
 using Inventory_Management_System.Features.Reversals.Shared;
 using Inventory_Management_System.Features.Sales.Shared;
@@ -31,6 +32,7 @@ namespace Inventory_Management_System.Features.Sales.Command.EditSale
     //            settlement and inventory rows the edit wrote
     public class EditSaleHandler(
         AppDbContext _dbContext,
+        IMediator _mediator,
         ILogger<EditSaleHandler> _logger
     ) : IRequestHandler<EditSaleCommand, Result>
     {
@@ -508,6 +510,9 @@ namespace Inventory_Management_System.Features.Sales.Command.EditSale
 
                 await _dbContext.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
+
+                await _mediator.Publish(new SaleChanged(sale.BranchId, sale.Id, sale.Status.ToString()), cancellationToken);
+                await _mediator.Publish(new StockChanged(sale.BranchId, null), cancellationToken);
 
                 var advance = cashReleased + moveCashReleased - cashRefunded - moveCashRefunded;
                 return new Result

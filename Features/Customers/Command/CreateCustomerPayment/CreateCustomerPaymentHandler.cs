@@ -1,6 +1,7 @@
 using Inventory_Management_System.Database;
 using Inventory_Management_System.Entities;
 using Inventory_Management_System.Features.Customers.Shared.Dtos;
+using Inventory_Management_System.Features.Realtime;
 using Inventory_Management_System.Shared;
 using Inventory_Management_System.Shared.Extensions.LedgerExtensions;
 using Inventory_Management_System.Shared.Extensions.LockExtensions;
@@ -11,6 +12,7 @@ namespace Inventory_Management_System.Features.Customers.Command.CreateCustomerP
 {
     public class CreateCustomerPaymentHandler(
         AppDbContext _dbContext,
+        IMediator _mediator,
         ILogger<CreateCustomerPaymentHandler> _logger
     ) : IRequestHandler<CreateCustomerPaymentCommand, Result>
     {
@@ -288,6 +290,8 @@ namespace Inventory_Management_System.Features.Customers.Command.CreateCustomerP
 
                 await _dbContext.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
+
+                await _mediator.Publish(new PartyChanged(payment.BranchId, payment.CustomerId, "Customer"), cancellationToken);
 
                 var response = new CustomerPaymentResponse(
                     payment.Id, payment.CustomerId, payment.Amount, payment.PaymentDate,

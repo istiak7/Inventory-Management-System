@@ -4,6 +4,7 @@ using Inventory_Management_System.Entities.Common;
 using Inventory_Management_System.Features.Purchases.Shared;
 using Inventory_Management_System.Features.Purchases.Shared.Dtos;
 using Inventory_Management_System.Shared;
+using Inventory_Management_System.Features.Realtime;
 using Inventory_Management_System.Shared.Extensions.LedgerExtensions;
 using Inventory_Management_System.Shared.Extensions.LockExtensions;
 using static Inventory_Management_System.Entities.Common.EntityConstant;
@@ -15,6 +16,7 @@ namespace Inventory_Management_System.Features.Purchases.Command.ReceiveGoods
 {
     public class ReceiveGoodsHandler(
         AppDbContext _dbContext,
+        IMediator _mediator,
         ILogger<ReceiveGoodsHandler> _logger
     ) : IRequestHandler<ReceiveGoodsCommand, Result>
     {
@@ -518,6 +520,9 @@ namespace Inventory_Management_System.Features.Purchases.Command.ReceiveGoods
 
                 await _dbContext.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
+
+                await _mediator.Publish(new PurchaseChanged(purchase.BranchId, purchase.Id, purchase.Status.ToString()), cancellationToken);
+                await _mediator.Publish(new StockChanged(purchase.BranchId, null), cancellationToken);
 
                 var response = new ReceiveGoodsResponse(
                     purchase.Id, purchase.Status.ToString(), purchase.PurchaseType?.ToString(), serialsCreated,

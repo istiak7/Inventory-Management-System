@@ -3,6 +3,7 @@ using Inventory_Management_System.Database;
 using Inventory_Management_System.Entities.Common;
 using Inventory_Management_System.Features.Purchases.Shared.Dtos;
 using Inventory_Management_System.Entities;
+using Inventory_Management_System.Features.Realtime;
 using Inventory_Management_System.Shared;
 using Inventory_Management_System.Shared.Extensions.LockExtensions;
 using static Inventory_Management_System.Entities.Common.EntityConstant;
@@ -13,6 +14,7 @@ namespace Inventory_Management_System.Features.Purchases.Command.RejectPurchaseO
 {
     public class RejectPurchaseOrderHandler(
         AppDbContext _dbContext,
+        IMediator _mediator,
         ILogger<RejectPurchaseOrderHandler> _logger
     ) : IRequestHandler<RejectPurchaseOrderCommand, Result>
     {
@@ -46,6 +48,8 @@ namespace Inventory_Management_System.Features.Purchases.Command.RejectPurchaseO
 
                 await _dbContext.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
+
+                await _mediator.Publish(new PurchaseChanged(purchase.BranchId, purchase.Id, purchase.Status.ToString()), cancellationToken);
 
                 var response = new PurchaseOrderResponse(
                     purchase.Id, purchase.SupplierId, purchase.BranchId, purchase.PurchaseDate,

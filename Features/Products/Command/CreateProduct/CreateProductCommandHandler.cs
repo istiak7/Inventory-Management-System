@@ -3,6 +3,7 @@ using Inventory_Management_System.Features.Barcodes.Shared;
 using Inventory_Management_System.Features.Brands.Shared.Repository;
 using Inventory_Management_System.Features.Categories.Shared.Repository;
 using Inventory_Management_System.Features.Products.Shared.Repository;
+using Inventory_Management_System.Features.Realtime;
 using Inventory_Management_System.Shared;
 using Inventory_Management_System.Shared.Repository;
 using MediatR;
@@ -18,6 +19,7 @@ namespace Inventory_Management_System.Features.Products.Command.CreateProduct
         IProductSubCategoryRepository _subCategoryRepository,
         IBrandRepository _brandRepository,
         AppDbContext _db,
+        IMediator _mediator,
         ILogger<CreateProductCommandHandler> _logger
     ) : IRequestHandler<CreateProductCommand, Result>
     {
@@ -85,6 +87,8 @@ namespace Inventory_Management_System.Features.Products.Command.CreateProduct
 
                 // No barcode typed: make one when Barcode Settings say so (needs the new id).
                 await BarcodeStore.AutoAssignAsync(_db, variant, _logger, cancellationToken);
+
+                await _mediator.Publish(new CatalogChanged(product.Id, null, "Created"), cancellationToken);
 
                 return new Result { IsSuccess = true, StatusCode = 201, Status = "Success", Message = "Product created successfully", Data = new { product.Id, VariantId = variant.Id, variant.Barcode } };
             }

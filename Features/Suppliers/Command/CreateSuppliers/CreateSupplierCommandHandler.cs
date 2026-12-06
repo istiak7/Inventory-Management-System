@@ -6,12 +6,14 @@ using static Inventory_Management_System.Entities.Common.EntityConstant;
 using Inventory_Management_System.Database;
 using Inventory_Management_System.Features.Customers.Shared;
 using Inventory_Management_System.Features.Parties.Shared;
+using Inventory_Management_System.Features.Realtime;
 
 namespace Inventory_Management_System.Features.Suppliers.Command.CreateSuppliers
 {
     public class CreateSupplierCommandHandler(
         IBaseRepository<Supplier> _supplierRepository,
         AppDbContext _db,
+        IMediator _mediator,
         ILogger<CreateSupplierCommandHandler> _logger
     ) : IRequestHandler<CreateSupplierCommand, Result>
 
@@ -60,6 +62,9 @@ namespace Inventory_Management_System.Features.Suppliers.Command.CreateSuppliers
                     return new Result { IsSuccess = false, StatusCode = 400, Status = "Error", Message = linkError };
                 await _supplierRepository.AddAsync(supplier, cancellationToken);
                 await _supplierRepository.SaveChangesAsync(cancellationToken);
+
+                // Suppliers are shared across all branches, so tell everyone a new one exists.
+                await _mediator.Publish(new PartyMasterChanged(supplier.Id, "Supplier"), cancellationToken);
 
                 return new Result
                 {

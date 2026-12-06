@@ -2,6 +2,7 @@ using Inventory_Management_System.Database;
 using Inventory_Management_System.Entities;
 using Inventory_Management_System.Entities.Common;
 using Inventory_Management_System.Features.Barcodes.Shared;
+using Inventory_Management_System.Features.Realtime;
 using Microsoft.EntityFrameworkCore;
 using Inventory_Management_System.Shared;
 using Inventory_Management_System.Shared.Repository;
@@ -12,6 +13,7 @@ namespace Inventory_Management_System.Features.Products.Command.UpdateProductVar
     public class UpdateProductVariantCommandHandler(
         IBaseRepository<ProductVariant> _variantRepository,
         AppDbContext _dbContext,
+        IMediator _mediator,
         ILogger<UpdateProductVariantCommandHandler> _logger
     ) : IRequestHandler<UpdateProductVariantCommand, Result>
     {
@@ -70,6 +72,8 @@ namespace Inventory_Management_System.Features.Products.Command.UpdateProductVar
 
                 await _variantRepository.UpdateAsync(variant, cancellationToken);
                 await _variantRepository.SaveChangesAsync(cancellationToken);
+
+                await _mediator.Publish(new CatalogChanged(variant.ProductId, variant.Id, "Updated"), cancellationToken);
 
                 return new Result { IsSuccess = true, StatusCode = 200, Status = "Success", Message = "Variant updated successfully" };
             }

@@ -1,6 +1,7 @@
 using Inventory_Management_System.Features.Brands.Shared.Repository;
 using Inventory_Management_System.Features.Categories.Shared.Repository;
 using Inventory_Management_System.Features.Products.Shared.Repository;
+using Inventory_Management_System.Features.Realtime;
 using Inventory_Management_System.Shared;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -14,6 +15,7 @@ namespace Inventory_Management_System.Features.Products.Command.UpdateProduct
         IProductSubCategoryRepository _subCategoryRepository,
         IBrandRepository _brandRepository,
         AppDbContext _db,
+        IMediator _mediator,
         ILogger<UpdateProductCommandHandler> _logger
     ) : IRequestHandler<UpdateProductCommand, Result>
     {
@@ -84,6 +86,8 @@ namespace Inventory_Management_System.Features.Products.Command.UpdateProduct
 
                 await _productRepository.UpdateAsync(product, cancellationToken);
                 await _productRepository.SaveChangesAsync(cancellationToken);
+
+                await _mediator.Publish(new CatalogChanged(product.Id, null, "Updated"), cancellationToken);
 
                 return new Result
                 {
