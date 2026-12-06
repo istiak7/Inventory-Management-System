@@ -3,6 +3,7 @@ using Inventory_Management_System.Entities;
 using Inventory_Management_System.Entities.Common;
 using Inventory_Management_System.Features.Purchases.Shared;
 using Inventory_Management_System.Features.Purchases.Shared.Dtos;
+using Inventory_Management_System.Features.Realtime;
 using Inventory_Management_System.Shared;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -12,6 +13,7 @@ namespace Inventory_Management_System.Features.Purchases.Command.CreatePurchaseO
 {
     public class CreatePurchaseOrderHandler(
         AppDbContext _dbContext,
+        IMediator _mediator,
         ILogger<CreatePurchaseOrderHandler> _logger
     ) : IRequestHandler<CreatePurchaseOrderCommand, Result>
     {
@@ -156,6 +158,8 @@ namespace Inventory_Management_System.Features.Purchases.Command.CreatePurchaseO
                     await PurchaseSerials.ReserveAsync(_dbContext, purchase, detail, serials, cancellationToken);
                 await _dbContext.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
+
+                await _mediator.Publish(new PurchaseChanged(purchase.BranchId, purchase.Id, purchase.Status.ToString()), cancellationToken);
 
                 var response = new PurchaseOrderResponse(
                     purchase.Id,

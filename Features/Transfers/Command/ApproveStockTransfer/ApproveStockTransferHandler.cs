@@ -1,6 +1,7 @@
 using Inventory_Management_System.Database;
 using Inventory_Management_System.Entities;
 using Inventory_Management_System.Entities.Common;
+using Inventory_Management_System.Features.Realtime;
 using Inventory_Management_System.Features.Transfers.Shared.Dtos;
 using Inventory_Management_System.Shared;
 using Inventory_Management_System.Shared.Extensions.LockExtensions;
@@ -12,6 +13,7 @@ namespace Inventory_Management_System.Features.Transfers.Command.ApproveStockTra
 {
     public class ApproveStockTransferHandler(
         AppDbContext _dbContext,
+        IMediator _mediator,
         ILogger<ApproveStockTransferHandler> _logger
     ) : IRequestHandler<ApproveStockTransferCommand, Result>
     {
@@ -125,6 +127,10 @@ namespace Inventory_Management_System.Features.Transfers.Command.ApproveStockTra
 
                 await _dbContext.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
+
+                await _mediator.Publish(new TransferChanged(transfer.Id, transfer.SourceBranchId, transfer.DestinationBranchId, transfer.Status.ToString()), cancellationToken);
+                await _mediator.Publish(new StockChanged(transfer.SourceBranchId, null), cancellationToken);
+                await _mediator.Publish(new StockChanged(transfer.DestinationBranchId, null), cancellationToken);
 
                 var response = new StockTransferResponse(
                     transfer.Id, transfer.Reference, transfer.SourceBranchId, transfer.SourceBranch.Name,

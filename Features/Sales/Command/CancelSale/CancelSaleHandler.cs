@@ -3,6 +3,7 @@ using Inventory_Management_System.Database;
 using Inventory_Management_System.Entities;
 using Inventory_Management_System.Entities.Common;
 using Inventory_Management_System.Features.Parties.Shared;
+using Inventory_Management_System.Features.Realtime;
 using Inventory_Management_System.Features.Reversals.Shared;
 using Inventory_Management_System.Shared;
 using Inventory_Management_System.Shared.Extensions.LedgerExtensions;
@@ -28,6 +29,7 @@ namespace Inventory_Management_System.Features.Sales.Command.CancelSale
     //            reference the cancellation wrote
     public class CancelSaleHandler(
         AppDbContext _dbContext,
+        IMediator _mediator,
         ILogger<CancelSaleHandler> _logger
     ) : IRequestHandler<CancelSaleCommand, Result>
     {
@@ -204,6 +206,9 @@ namespace Inventory_Management_System.Features.Sales.Command.CancelSale
 
                 await _dbContext.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
+
+                await _mediator.Publish(new SaleChanged(sale.BranchId, sale.Id, sale.Status.ToString()), cancellationToken);
+                await _mediator.Publish(new StockChanged(sale.BranchId, null), cancellationToken);
 
                 return new Result
                 {

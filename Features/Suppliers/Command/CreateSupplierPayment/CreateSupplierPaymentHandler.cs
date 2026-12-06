@@ -1,6 +1,7 @@
 using Inventory_Management_System.Database;
 using Inventory_Management_System.Entities;
 using Inventory_Management_System.Entities.Common;
+using Inventory_Management_System.Features.Realtime;
 using Inventory_Management_System.Features.Suppliers.Shared.Dtos;
 using Inventory_Management_System.Shared;
 using Inventory_Management_System.Shared.Extensions.LedgerExtensions;
@@ -13,6 +14,7 @@ namespace Inventory_Management_System.Features.Suppliers.Command.CreateSupplierP
 {
     public class CreateSupplierPaymentHandler(
         AppDbContext _dbContext,
+        IMediator _mediator,
         ILogger<CreateSupplierPaymentHandler> _logger
     ) : IRequestHandler<CreateSupplierPaymentCommand, Result>
     {
@@ -283,6 +285,8 @@ namespace Inventory_Management_System.Features.Suppliers.Command.CreateSupplierP
 
                 await _dbContext.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
+
+                await _mediator.Publish(new PartyChanged(payment.BranchId, payment.SupplierId, "Supplier"), cancellationToken);
 
                 var response = new SupplierPaymentResponse(
                     payment.Id, payment.SupplierId, payment.Amount, payment.PaymentDate,

@@ -2,6 +2,7 @@ using Inventory_Management_System.Database;
 using Inventory_Management_System.Entities;
 using Inventory_Management_System.Entities.Common;
 using Inventory_Management_System.Features.Quotations.Shared;
+using Inventory_Management_System.Features.Realtime;
 using Inventory_Management_System.Shared;
 using Inventory_Management_System.Shared.Extensions.LockExtensions;
 using MediatR;
@@ -13,6 +14,7 @@ namespace Inventory_Management_System.Features.Quotations.Command.ChangeQuotatio
     // An expired offer cannot be accepted; edit it with a new validity date first.
     public class ChangeQuotationStatusHandler(
         AppDbContext _dbContext,
+        IMediator _mediator,
         ILogger<ChangeQuotationStatusHandler> _logger
     ) : IRequestHandler<ChangeQuotationStatusCommand, Result>
     {
@@ -45,6 +47,8 @@ namespace Inventory_Management_System.Features.Quotations.Command.ChangeQuotatio
                 quotation.Status = target;
                 await _dbContext.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
+
+                await _mediator.Publish(new QuotationChanged(quotation.BranchId, quotation.Id, quotation.Status.ToString()), cancellationToken);
 
                 var effective = QuotationRules.EffectiveStatus(quotation.Status, quotation.ValidUntil);
                 return new Result

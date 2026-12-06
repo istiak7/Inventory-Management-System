@@ -2,6 +2,7 @@ using Inventory_Management_System.Database;
 using Inventory_Management_System.Entities;
 using Inventory_Management_System.Entities.Common;
 using Inventory_Management_System.Features.Parties.Shared;
+using Inventory_Management_System.Features.Realtime;
 using Inventory_Management_System.Features.Returns.Shared;
 using Inventory_Management_System.Features.SalesReturns.Shared;
 using Inventory_Management_System.Shared;
@@ -24,6 +25,7 @@ namespace Inventory_Management_System.Features.SalesReturns.Command.CreateSalesR
     // The sale's TotalAmount stays; its ReturnedAmount grows by R.
     public class CreateSalesReturnHandler(
         AppDbContext _dbContext,
+        IMediator _mediator,
         ILogger<CreateSalesReturnHandler> _logger
     ) : IRequestHandler<CreateSalesReturnCommand, Result>
     {
@@ -212,6 +214,9 @@ namespace Inventory_Management_System.Features.SalesReturns.Command.CreateSalesR
 
                 await _dbContext.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
+
+                await _mediator.Publish(new StockChanged(salesReturn.BranchId, null), cancellationToken);
+                await _mediator.Publish(new PartyChanged(salesReturn.BranchId, salesReturn.CustomerId, "Customer"), cancellationToken);
 
                 return new Result
                 {

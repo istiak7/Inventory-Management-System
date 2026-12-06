@@ -1,5 +1,6 @@
 using Inventory_Management_System.Database;
 using Inventory_Management_System.Entities.Common;
+using Inventory_Management_System.Features.Realtime;
 using Inventory_Management_System.Features.Warranty.Shared;
 using Inventory_Management_System.Entities;
 using Inventory_Management_System.Shared;
@@ -11,6 +12,7 @@ namespace Inventory_Management_System.Features.Warranty.Command.StartWarrantyRep
 {
     public class StartWarrantyRepairHandler(
         AppDbContext _dbContext,
+        IMediator _mediator,
         ILogger<StartWarrantyRepairHandler> _logger
     ) : IRequestHandler<StartWarrantyRepairCommand, Result>
     {
@@ -53,6 +55,8 @@ namespace Inventory_Management_System.Features.Warranty.Command.StartWarrantyRep
 
                 await _dbContext.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
+
+                await _mediator.Publish(new WarrantyChanged(claim.BranchId, claim.Id, claim.Status.ToString()), cancellationToken);
 
                 var row = await _dbContext.WarrantyClaims
                     .AsNoTracking()

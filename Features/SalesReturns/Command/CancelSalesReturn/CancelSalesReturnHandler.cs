@@ -1,6 +1,7 @@
 using Inventory_Management_System.Database;
 using Inventory_Management_System.Entities;
 using Inventory_Management_System.Entities.Common;
+using Inventory_Management_System.Features.Realtime;
 using Inventory_Management_System.Features.Returns.Shared;
 using Inventory_Management_System.Shared;
 using Inventory_Management_System.Shared.Extensions.LedgerExtensions;
@@ -17,6 +18,7 @@ namespace Inventory_Management_System.Features.SalesReturns.Command.CancelSalesR
     // Refused when a restocked unit was already sold again or moved.
     public class CancelSalesReturnHandler(
         AppDbContext _dbContext,
+        IMediator _mediator,
         ILogger<CancelSalesReturnHandler> _logger
     ) : IRequestHandler<CancelSalesReturnCommand, Result>
     {
@@ -119,6 +121,9 @@ namespace Inventory_Management_System.Features.SalesReturns.Command.CancelSalesR
 
                 await _dbContext.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
+
+                await _mediator.Publish(new StockChanged(salesReturn.BranchId, null), cancellationToken);
+                await _mediator.Publish(new PartyChanged(salesReturn.BranchId, salesReturn.CustomerId, "Customer"), cancellationToken);
 
                 var handedBack = salesReturn.CashRefunded + salesReturn.SettlementReversed;
                 return new Result

@@ -3,6 +3,7 @@ using Inventory_Management_System.Database;
 using Inventory_Management_System.Entities;
 using Inventory_Management_System.Entities.Common;
 using Inventory_Management_System.Features.Parties.Shared;
+using Inventory_Management_System.Features.Realtime;
 using Inventory_Management_System.Features.Reversals.Shared;
 using Inventory_Management_System.Shared;
 using Inventory_Management_System.Shared.Extensions.LedgerExtensions;
@@ -30,6 +31,7 @@ namespace Inventory_Management_System.Features.Purchases.Command.CancelPurchaseO
     //   Record   bill -> Cancelled (lines closed), one PurchaseEdits audit row with every reference
     public class CancelPurchaseOrderHandler(
         AppDbContext _dbContext,
+        IMediator _mediator,
         ILogger<CancelPurchaseOrderHandler> _logger
     ) : IRequestHandler<CancelPurchaseOrderCommand, Result>
     {
@@ -272,6 +274,9 @@ namespace Inventory_Management_System.Features.Purchases.Command.CancelPurchaseO
 
                 await _dbContext.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
+
+                await _mediator.Publish(new PurchaseChanged(purchase.BranchId, purchase.Id, purchase.Status.ToString()), cancellationToken);
+                await _mediator.Publish(new StockChanged(purchase.BranchId, null), cancellationToken);
 
                 return new Result
                 {

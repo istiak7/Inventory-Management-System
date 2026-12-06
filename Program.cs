@@ -38,6 +38,10 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 //MediatR Registration
 builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(Program).Assembly));
 
+// Real-time updates: one hub (/hubs/inventory). Notification handlers push thin "changed" signals
+// to branch/admin/catalog groups after a write commits. See Features/Realtime.
+builder.Services.AddSignalR();
+
 //FluentValidation Registration
 builder.Services.AddValidatorsFromAssembly(typeof(Program).Assembly);
 
@@ -145,6 +149,10 @@ app.UseAuthorization();
 app.UseRateLimiter();
 
 app.MapControllers();
+
+// The real-time hub is mapped here, after authentication/authorization, so connections are
+// authenticated. The browser sends the JWT in the "access_token" query string (see JwtAuthentication).
+app.MapHub<Inventory_Management_System.Features.Realtime.InventoryHub>("/hubs/inventory");
 
 // Apply migrations and seed permissions, roles and the first admin user.
 using (var scope = app.Services.CreateScope())
