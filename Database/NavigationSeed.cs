@@ -48,8 +48,8 @@ namespace Inventory_Management_System.Database
                 Folder("Operations", "",
                     Folder("Purchasing", "ShoppingCart",
                         Page("Purchase", "/purchases", "", "purchases.view"),
-                        // The supplier ledger is a tab of the Purchase page (MenuActionSeed.PageMerges).
-                        Page("Suppliers", "/suppliers", "", "suppliers.view")),
+                        Page("Suppliers", "/suppliers", "", "suppliers.view"),
+                        Page("Supplier Ledger", "/suppliers/ledger", "", "suppliers.view")),
                     Folder("Sales", "Receipt",
                         Page("Sales", "/sales", "", "sales.view"),
                         Page("Price Quotation", "/quotations", "", "sales.view"),

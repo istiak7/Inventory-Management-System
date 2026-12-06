@@ -249,11 +249,12 @@ namespace Inventory_Management_System.Database
                 BarcodeSettingsActions(), [], Icon: "ScanBarcode"),
         ];
 
-        // The Purchase page's "Supplier Ledger" tab: what the Supplier Ledger page's View action
-        // allowed before the two pages became one.
-        private static ActionDef SupplierLedgerAction() =>
-            Step("Supplier Ledger", "ledger", "suppliers.view", "GET /get-supplier-transactions", Suppliers,
-                "GET /get-invoice-supplier-ledger", Branches);
+        // The Supplier Ledger page's one action. The pending orders listed on that page are
+        // approved and rejected with the Purchase page's own Receive and Reject actions.
+        private static ActionDef[] SupplierLedgerActions() =>
+        [
+            View("suppliers.view", "GET /get-supplier-transactions", Suppliers, "GET /get-invoice-supplier-ledger", Branches),
+        ];
 
         // Pages folded into another page after MenuActionDefaults.v1 (once each, SeedHistory name).
         // The old page's content becomes one action on the page it moved into: every role that
@@ -263,11 +264,29 @@ namespace Inventory_Management_System.Database
         // and already has the action (Defaults); the merge only records itself there.
         private sealed record PageMerge(string SeedName, string FromRoute, string IntoRoute, ActionDef Action);
 
-        private static readonly PageMerge[] PageMerges =
+        // None at present. "MenuPageMerged.SupplierLedgerIntoPurchase" made the Supplier Ledger a
+        // tab of Purchase for a short while; it is a page again (PageRestores), so a database that
+        // never ran that merge must not run it now.
+        private static readonly PageMerge[] PageMerges = [];
+
+        // Pages that a PageMerge folded into another page and that are pages of their own again
+        // (once each, SeedHistory name). The soft-deleted menu row and its actions are made active
+        // again, so they keep their ids and the role grants they had; a database that has no such
+        // row gets one beside SiblingRoute. Then the action the merge left on the other page
+        // (MergedIntoRoute / MergedActionCode) is removed, and what roles hold on it decides who
+        // sees the page: every role holding it gets the page's View, and when the page had been
+        // removed, a role that no longer holds it loses its old grants on the page. A database
+        // where the merge never ran has neither a removed page nor that action; nothing changes.
+        private sealed record PageRestore(
+            string SeedName, string Route, string Name, string SiblingRoute, string Permission,
+            ActionDef[] Actions, string MergedIntoRoute, string MergedActionCode);
+
+        private static readonly PageRestore[] PageRestores =
         [
-            // Purchasing > Supplier Ledger (with its "Pending Orders - Awaiting Approval" list) is
-            // now a tab of Purchasing > Purchase.
-            new("MenuPageMerged.SupplierLedgerIntoPurchase", "/suppliers/ledger", "/purchases", SupplierLedgerAction()),
+            // Purchasing > Supplier Ledger is its own page again; the Purchase page has a
+            // "Pending Approval" tab instead (its View action, no action of its own).
+            new("MenuPageRestored.SupplierLedger", "/suppliers/ledger", "Supplier Ledger", "/suppliers", "suppliers.view",
+                SupplierLedgerActions(), "/purchases", "ledger"),
         ];
 
         private static readonly Dictionary<string, ActionDef[]> Defaults = new(StringComparer.OrdinalIgnoreCase)
@@ -338,8 +357,6 @@ namespace Inventory_Management_System.Database
                 // Deleting an APPROVED purchase cancels it: stock, payable and settlement are reversed,
                 // the record stays. Admin only until an admin grants it.
                 Step("Delete Approved Purchase", "cancel", "admin", CancelPurchase),
-                // The page's Supplier Ledger tab (the old Supplier Ledger page, see PageMerges).
-                SupplierLedgerAction(),
             ],
             ["/suppliers"] =
             [
@@ -348,6 +365,7 @@ namespace Inventory_Management_System.Database
                 Update("suppliers.manage", "PUT /update-suppliers/{id:int}", "GET /get-suppliers/{id:int}"),
                 Delete("suppliers.manage", "DELETE /delete-suppliers/{id:int}"),
             ],
+            ["/suppliers/ledger"] = SupplierLedgerActions(),
             ["/suppliers/accounts"] =
             [
                 View("suppliers.view", "GET /get-supplier-accounts", "GET /get-supplier-payment-history",
@@ -925,6 +943,157 @@ namespace Inventory_Management_System.Database
                 logger.LogInformation(
                     "Menu page merge {SeedName}: {From} folded into {Into} (old menu removed = {Removed}, {Granted} role(s) granted)",
                     merge.SeedName, merge.FromRoute, merge.IntoRoute, from != null, granted);
+            }
+        }
+
+        // Applies PageRestores (see there). Runs after MergePagesAsync.
+        public static async Task RestorePagesAsync(
+            AppDbContext db,
+            IReadOnlySet<string> knownRoutes,
+            ILogger logger,
+            CancellationToken cancellationToken)
+        {
+            const int active = (int)EntityStatus.Active;
+
+            foreach (var page in PageRestores)
+            {
+                if (await db.SeedHistory.AnyAsync(s => s.Name == page.SeedName, cancellationToken)) continue;
+
+                // The active row if there is one, otherwise the row removed last.
+                var menu = await db.AppMenus
+                    .Include(m => m.Actions)
+                    .Where(m => m.FrontendRoute == page.Route)
+                    .OrderBy(m => m.IsActive == active ? 0 : 1)
+                    .ThenByDescending(m => m.Id)
+                    .FirstOrDefaultAsync(cancellationToken);
+
+                var wasRemoved = menu == null || menu.IsActive != active;
+                if (menu == null)
+                {
+                    var sibling = await db.AppMenus
+                        .FirstOrDefaultAsync(m => m.IsActive == active && m.FrontendRoute == page.SiblingRoute, cancellationToken);
+                    if (sibling == null)
+                    {
+                        logger.LogWarning("Menu page restore {SeedName}: sibling page {Sibling} not found, page not restored",
+                            page.SeedName, page.SiblingRoute);
+                        continue;
+                    }
+
+                    var later = await db.AppMenus
+                        .Where(m => m.SubmoduleId == sibling.SubmoduleId && m.ParentId == sibling.ParentId
+                                    && m.MenuOrder > sibling.MenuOrder)
+                        .ToListAsync(cancellationToken);
+                    foreach (var m in later) m.MenuOrder++;
+
+                    menu = new AppMenu
+                    {
+                        Name = page.Name,
+                        FrontendRoute = page.Route,
+                        Permission = page.Permission,
+                        IsLeaf = true,
+                        MenuOrder = sibling.MenuOrder + 1,
+                        SubmoduleId = sibling.SubmoduleId,
+                        ParentId = sibling.ParentId,
+                        CreatedAt = DateTime.UtcNow,
+                    };
+                    db.AppMenus.Add(menu);
+                }
+                else if (wasRemoved)
+                {
+                    menu.IsActive = active;
+                    menu.UpDatedAt = DateTime.UtcNow;
+                }
+
+                // The page's actions: the removed ones come back (with their grants), a missing one is created.
+                var pageActions = new List<AppMenuAction>();
+                foreach (var def in page.Actions)
+                {
+                    var action = menu.Actions
+                        .Where(a => a.ComponentCode == def.Code)
+                        .OrderBy(a => a.IsActive == active ? 0 : 1)
+                        .ThenByDescending(a => a.Id)
+                        .FirstOrDefault();
+                    if (action == null)
+                    {
+                        action = new AppMenuAction
+                        {
+                            Menu = menu,
+                            Name = def.Name,
+                            ComponentCode = def.Code,
+                            ApiRoutes = def.Routes.Where(knownRoutes.Contains).Distinct().ToList(),
+                            CreatedAt = DateTime.UtcNow,
+                        };
+                        db.AppMenuActions.Add(action);
+                    }
+                    else if (action.IsActive != active)
+                    {
+                        action.IsActive = active;
+                        action.UpDatedAt = DateTime.UtcNow;
+                    }
+                    pageActions.Add(action);
+                }
+
+                var granted = 0;
+                var revoked = 0;
+                var merged = await db.AppMenuActions
+                    .Where(a => a.IsActive == active
+                                && a.ComponentCode == page.MergedActionCode
+                                && a.Menu.IsActive == active
+                                && a.Menu.FrontendRoute == page.MergedIntoRoute)
+                    .ToListAsync(cancellationToken);
+                if (merged.Count > 0)
+                {
+                    var mergedIds = merged.Select(a => a.Id).ToList();
+                    var holders = await db.RoleMenuActions
+                        .Where(g => g.IsActive == active && mergedIds.Contains(g.MenuActionId))
+                        .Select(g => g.RoleId)
+                        .Distinct()
+                        .ToListAsync(cancellationToken);
+
+                    var savedIds = pageActions.Where(a => a.Id != 0).Select(a => a.Id).ToList();
+                    var existing = await db.RoleMenuActions
+                        .Where(g => savedIds.Contains(g.MenuActionId))
+                        .ToListAsync(cancellationToken);
+
+                    // Whoever lost the tab since the merge does not get the page back.
+                    if (wasRemoved)
+                    {
+                        var stale = existing.Where(g => !holders.Contains(g.RoleId)).ToList();
+                        db.RoleMenuActions.RemoveRange(stale);
+                        revoked = stale.Count;
+                    }
+
+                    var view = pageActions.FirstOrDefault(a => a.ComponentCode == "view") ?? pageActions.FirstOrDefault();
+                    if (view != null)
+                    {
+                        foreach (var roleId in holders)
+                        {
+                            var grant = existing.FirstOrDefault(g => g.RoleId == roleId && g.MenuActionId == view.Id && view.Id != 0);
+                            if (grant == null)
+                            {
+                                db.RoleMenuActions.Add(new RoleMenuAction { RoleId = roleId, MenuAction = view });
+                                granted++;
+                            }
+                            else if (grant.IsActive != active)
+                            {
+                                grant.IsActive = active;
+                                granted++;
+                            }
+                        }
+                    }
+
+                    foreach (var action in merged)
+                    {
+                        action.Delete();
+                        action.UpDatedAt = DateTime.UtcNow;
+                    }
+                }
+
+                db.SeedHistory.Add(new SeedHistory { Name = page.SeedName, CreatedAt = DateTime.UtcNow });
+                await db.SaveChangesAsync(cancellationToken);
+                logger.LogInformation(
+                    "Menu page restore {SeedName}: {Route} (was removed = {WasRemoved}, tab action removed = {Merged}, {Granted} grant(s) added, {Revoked} removed)",
+                    page.SeedName, page.Route, wasRemoved, merged.Count > 0, granted, revoked);
             }
         }
 

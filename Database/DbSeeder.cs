@@ -56,8 +56,10 @@ namespace Inventory_Management_System.Database
                 await MenuActionSeed.AddActionsAsync(db, knownApiRoutes, logger, cancellationToken);
                 // Actions whose API was removed since (e.g. Sale Void), soft-deleted once each.
                 await MenuActionSeed.RemoveActionsAsync(db, logger, cancellationToken);
-                // Pages folded into another page since (Supplier Ledger into Purchase), once each.
+                // Pages folded into another page since, once each (none at present).
                 await MenuActionSeed.MergePagesAsync(db, knownApiRoutes, logger, cancellationToken);
+                // Pages that were folded into another and are pages of their own again (Supplier Ledger).
+                await MenuActionSeed.RestorePagesAsync(db, knownApiRoutes, logger, cancellationToken);
             }
 
             // Barcode module: the first label templates (once) and the index that keeps barcodes unique.

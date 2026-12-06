@@ -26,9 +26,22 @@ namespace Inventory_Management_System.Features.Purchases.Queries.GetAllPurchaseO
                     // an active purchase, so it never appears in the list (rows, counts or pages).
                     .Where(p => p.IsActive != (int)EntityStatus.Deleted && p.Status != PurchaseStatus.Cancelled);
 
-                if (!string.IsNullOrWhiteSpace(request.Status) &&
-                    Enum.TryParse<PurchaseStatus>(request.Status, true, out var statusFilter))
-                    query = query.Where(p => p.Status == statusFilter);
+                // One status, or several separated by commas ("Pending,PartiallyReceived" = the
+                // orders still waiting for approval). Each name is parsed on its own: Enum.TryParse
+                // would read the whole list as one combined (meaningless) value.
+                if (!string.IsNullOrWhiteSpace(request.Status))
+                {
+                    var statuses = request.Status
+                        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                        .Where(name => !int.TryParse(name, out _))
+                        .Select(name => Enum.TryParse<PurchaseStatus>(name, true, out var parsed) ? parsed : (PurchaseStatus?)null)
+                        .Where(parsed => parsed.HasValue)
+                        .Select(parsed => parsed!.Value)
+                        .Distinct()
+                        .ToList();
+                    if (statuses.Count > 0)
+                        query = query.Where(p => statuses.Contains(p.Status));
+                }
 
                 if (request.SupplierId is int supplierId)
                     query = query.Where(p => p.SupplierId == supplierId);
