@@ -26,6 +26,16 @@ namespace Inventory_Management_System.Database.Configurations
                    .WithMany()
                    .HasForeignKey(u => u.BranchId)
                    .OnDelete(DeleteBehavior.Restrict);
+
+            // TenantId is optional: null = platform user (SuperAdmin), a value = one tenant.
+            // Restrict delete: you cannot delete a tenant that still has users.
+            builder.HasOne(u => u.Tenant)
+                   .WithMany()
+                   .HasForeignKey(u => u.TenantId)
+                   .OnDelete(DeleteBehavior.Restrict);
+
+            // Non-unique index: used to list a tenant's users quickly.
+            builder.HasIndex(u => u.TenantId);
         }
     }
 

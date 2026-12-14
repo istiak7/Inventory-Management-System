@@ -21,6 +21,10 @@ namespace Inventory_Management_System.Shared.CurrentUser
         // Null = the user can access all branches (admin or system).
         int? BranchId { get; }
 
+        // Null = the user is not tied to any tenant (platform user / SuperAdmin).
+        // A value = the user belongs to that one tenant. Read from the JWT, never from the client.
+        Guid? TenantId { get; }
+
         bool IsAuthenticated { get; }
     }
 
@@ -47,5 +51,8 @@ namespace Inventory_Management_System.Shared.CurrentUser
 
         public int? BranchId =>
             int.TryParse(Principal?.FindFirst("branchId")?.Value, out var branchId) ? branchId : null;
+
+        public Guid? TenantId =>
+            Guid.TryParse(Principal?.FindFirst("tenantId")?.Value, out var tenantId) ? tenantId : null;
     }
 }

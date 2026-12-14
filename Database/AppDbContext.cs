@@ -6,6 +6,12 @@ namespace Inventory_Management_System.Database
 {
     public class AppDbContext : DbContext
     {
+        // Tenant scoping: a tenant user only sees their own organization's data.
+        // Platform users (SuperAdmin, TenantId null) see everything (filter is a no-op),
+        // exactly like a branch-less admin sees every branch.
+        private readonly bool _filterByTenant;
+        private readonly Guid _tenantId;
+
         // Branch scoping: staff are tied to a single branch and only see that
         // branch's data. Admins (no branch) and system operations see everything.
         private readonly bool _filterByBranch;
@@ -17,6 +23,8 @@ namespace Inventory_Management_System.Database
         public AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser currentUser)
             : base(options)
         {
+            _filterByTenant = currentUser.TenantId.HasValue;
+            _tenantId = currentUser.TenantId ?? Guid.Empty;
             _filterByBranch = currentUser.BranchId.HasValue;
             _branchId = currentUser.BranchId ?? 0;
             _currentUserId = currentUser.UserId;
@@ -240,6 +248,7 @@ namespace Inventory_Management_System.Database
 
         #region DbSets
 
+        public DbSet<Tenant> Tenants { get; set; }
         public DbSet<Supplier> Suppliers { get; set; }
         public DbSet<Brand> Brands { get; set; }
         public DbSet<UnitOfMeasure> UnitOfMeasures { get; set; }

@@ -42,6 +42,8 @@ namespace Inventory_Management_System.Features.Users.Shared.Services
                 new(ClaimTypes.Role, roleName),
                 // BranchId ("" when the user can access all branches, e.g. admin).
                 new("branchId", user.BranchId?.ToString() ?? string.Empty),
+                // TenantId ("" when the user is a platform user with no tenant, e.g. SuperAdmin).
+                new("tenantId", user.TenantId?.ToString() ?? string.Empty),
                 new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
             };
 
