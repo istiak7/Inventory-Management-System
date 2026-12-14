@@ -11,7 +11,11 @@ namespace Inventory_Management_System.Database.Configurations
             builder.HasKey(r => r.Id);
             builder.Property(r => r.Name).IsRequired().HasMaxLength(50);
             builder.Property(r => r.Description).HasMaxLength(200);
-            builder.HasIndex(r => r.Name).IsUnique();
+
+            // Roles are per-tenant: each tenant may have its own "Admin", "Manager", etc.
+            // So a role name is unique WITHIN a tenant, not globally. Platform roles (e.g. the
+            // maintenance SuperAdmin) use TenantId = null and keep distinct names via the seeder.
+            builder.HasIndex(r => new { r.TenantId, r.Name }).IsUnique();
         }
     }
 
