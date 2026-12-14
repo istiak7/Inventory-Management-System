@@ -15,6 +15,10 @@ namespace Inventory_Management_System.Shared.Extensions.DependencyExtensions
             services.AddHttpContextAccessor();
             services.AddScoped<ICurrentUser, CurrentUserService>();
 
+            // "Which tenant is this request about?" — normal user = own tenant; SuperAdmin = the
+            // tenant they selected (set by ActingTenantMiddleware). Used for tenant filtering.
+            services.AddScoped<ITenantContext, TenantContext>();
+
             // Excel data upload: one importer per upload type, picked by DataUploadRunner.
             services.AddScoped<DataUploadRunner>();
             services.AddScoped<IUploadImporter, BrandUploadImporter>();

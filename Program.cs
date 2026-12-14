@@ -146,6 +146,11 @@ app.UseHttpsRedirection();
 
 app.UseAuthentication();
 app.UseAuthorization();
+
+// After authentication (so we know who the user is), let a SuperAdmin select which tenant they
+// are managing via the "X-Acting-Tenant" header. Runs before any handler resolves AppDbContext.
+app.UseMiddleware<Inventory_Management_System.Middleware.ActingTenantMiddleware>();
+
 app.UseRateLimiter();
 
 app.MapControllers();

@@ -43,11 +43,13 @@ namespace Inventory_Management_System.Database
         // The logged-in user, stamped on every row they create or change (null = system).
         private readonly int? _currentUserId;
 
-        public AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser currentUser)
+        public AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser currentUser, ITenantContext tenantContext)
             : base(options)
         {
-            _filterByTenant = currentUser.TenantId.HasValue;
-            _tenantId = currentUser.TenantId ?? Guid.Empty;
+            // Tenant comes from ITenantContext (own tenant for a normal user; the selected tenant
+            // for a SuperAdmin), NOT straight from the claim — so "act as tenant" works.
+            _filterByTenant = tenantContext.EffectiveTenantId.HasValue;
+            _tenantId = tenantContext.EffectiveTenantId ?? Guid.Empty;
             _filterByBranch = currentUser.BranchId.HasValue;
             _branchId = currentUser.BranchId ?? 0;
             _currentUserId = currentUser.UserId;
