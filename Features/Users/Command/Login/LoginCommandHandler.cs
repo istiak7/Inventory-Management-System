@@ -85,6 +85,16 @@ namespace Inventory_Management_System.Features.Users.Login
             UserRefreshToken? replacing,
             CancellationToken cancellationToken)
         {
+            // A tenant user can only sign in while their organization is active. A platform user
+            // (SuperAdmin, TenantId null) has no tenant, so this check is skipped for them.
+            if (user.TenantId.HasValue)
+            {
+                var tenant = await _db.Tenants
+                    .FirstOrDefaultAsync(t => t.Id == user.TenantId.Value, cancellationToken);
+                if (tenant is null || tenant.Status != (int)EntityStatus.Active)
+                    return Fail(403, "Your organization is not active. Please contact support.");
+            }
+
             var roleName = await _db.Roles
                 .Where(r => r.Id == user.RoleId)
                 .Select(r => r.Name)

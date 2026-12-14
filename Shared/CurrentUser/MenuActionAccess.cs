@@ -55,7 +55,7 @@ namespace Inventory_Management_System.Shared.CurrentUser
         // user is changed (InvalidateUser). Null = the user no longer exists.
         private readonly System.Collections.Concurrent.ConcurrentDictionary<int, UserState?> _users = new();
 
-        public sealed record UserState(int RoleId, int? BranchId, bool IsActive);
+        public sealed record UserState(int RoleId, int? BranchId, Guid? TenantId, bool IsActive);
 
         // Call after changing menu actions, menus or a role's grants.
         public void Invalidate()
@@ -78,19 +78,26 @@ namespace Inventory_Management_System.Shared.CurrentUser
             if (!int.TryParse(principal.FindFirst("roleId")?.Value, out var roleId)) return false;
             var branchClaim = principal.FindFirst("branchId")?.Value;
             int? branchId = int.TryParse(branchClaim, out var b) ? b : null;
+            var tenantClaim = principal.FindFirst("tenantId")?.Value;
+            Guid? tenantId = Guid.TryParse(tenantClaim, out var t) ? t : null;
 
             if (!_users.TryGetValue(userId, out var state))
             {
                 using var scope = _scopeFactory.CreateScope();
                 var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-                state = await db.Users.AsNoTracking()
+                // IgnoreQueryFilters: look the user up by id regardless of tenant/branch filters,
+                // then compare the token's claims to the real values below.
+                state = await db.Users.AsNoTracking().IgnoreQueryFilters()
                     .Where(u => u.Id == userId)
-                    .Select(u => new UserState(u.RoleId, u.BranchId, u.IsActive == (int)EntityStatus.Active))
+                    .Select(u => new UserState(u.RoleId, u.BranchId, u.TenantId, u.IsActive == (int)EntityStatus.Active))
                     .FirstOrDefaultAsync(cancellationToken);
                 _users[userId] = state;
             }
 
-            return state is not null && state.IsActive && state.RoleId == roleId && state.BranchId == branchId;
+            // Reject the token if the user changed role, branch, tenant or was disabled — so moving
+            // a user to another tenant (or suspending it) invalidates their old token immediately.
+            return state is not null && state.IsActive
+                && state.RoleId == roleId && state.BranchId == branchId && state.TenantId == tenantId;
         }
 
         // "METHOD /route", the same text the Menu Action page stores (see ApiRouteCatalog).
