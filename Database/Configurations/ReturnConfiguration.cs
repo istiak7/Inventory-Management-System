@@ -56,7 +56,7 @@ namespace Inventory_Management_System.Database.Configurations
         {
             builder.HasKey(r => r.Id);
             builder.Property(r => r.ReturnNumber).IsRequired().HasMaxLength(50);
-            builder.HasIndex(r => r.ReturnNumber).IsUnique();
+            builder.HasIndex(r => new { r.TenantId, r.ReturnNumber }).IsUnique();
             builder.Property(r => r.Status).IsRequired().HasConversion<string>().HasMaxLength(20);
             builder.Property(r => r.Reason).IsRequired().HasMaxLength(500);
             builder.Property(r => r.Remarks).HasMaxLength(500);
@@ -98,7 +98,7 @@ namespace Inventory_Management_System.Database.Configurations
         {
             builder.HasKey(r => r.Id);
             builder.Property(r => r.ReturnNumber).IsRequired().HasMaxLength(50);
-            builder.HasIndex(r => r.ReturnNumber).IsUnique();
+            builder.HasIndex(r => new { r.TenantId, r.ReturnNumber }).IsUnique();
             builder.Property(r => r.Status).IsRequired().HasConversion<string>().HasMaxLength(20);
             builder.Property(r => r.Reason).IsRequired().HasMaxLength(500);
             builder.Property(r => r.Remarks).HasMaxLength(500);

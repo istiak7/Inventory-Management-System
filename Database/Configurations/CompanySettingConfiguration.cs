@@ -16,7 +16,7 @@ namespace Inventory_Management_System.Database.Configurations
                 .WithMany()
                 .HasForeignKey(c => c.BranchId)
                 .OnDelete(DeleteBehavior.Cascade);
-            builder.HasIndex(c => c.BranchId)
+            builder.HasIndex(c => new { c.TenantId, c.BranchId })
                 .IsUnique()
                 .HasFilter("\"BranchId\" IS NOT NULL");
 

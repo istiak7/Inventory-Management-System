@@ -18,7 +18,8 @@ namespace Inventory_Management_System.Database.Configurations
             builder.Property(c => c.Address).HasMaxLength(250);
             builder.Property(c => c.NID).HasMaxLength(20);
             builder.Property(c => c.OpeningBalance).IsRequired().HasPrecision(18, 2);
-            builder.HasIndex(c => c.PhoneNumber).IsUnique();
+            // Per-tenant unique: two tenants may each have a customer with the same phone number.
+            builder.HasIndex(c => new { c.TenantId, c.PhoneNumber }).IsUnique();
 
             // One supplier row per customer at most. Deleting the supplier only unlinks.
             builder.HasOne(c => c.Supplier)
@@ -56,7 +57,8 @@ namespace Inventory_Management_System.Database.Configurations
             builder.Property(s => s.CustomerId).IsRequired();
             builder.Property(s => s.BranchId).IsRequired();
             builder.Property(s => s.InvoiceNumber).IsRequired().HasMaxLength(100);
-            builder.HasIndex(s => s.InvoiceNumber).IsUnique();
+            // Per-tenant unique: invoice numbers only need to be unique within an organization.
+            builder.HasIndex(s => new { s.TenantId, s.InvoiceNumber }).IsUnique();
             builder.Property(s => s.Status).IsRequired().HasConversion<string>().HasMaxLength(20);
             builder.Property(s => s.SaleType).IsRequired().HasConversion<string>().HasMaxLength(20);
             builder.Property(s => s.Remarks).HasMaxLength(500);   

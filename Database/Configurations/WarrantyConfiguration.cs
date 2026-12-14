@@ -11,7 +11,7 @@ namespace Inventory_Management_System.Database.Configurations
             builder.HasKey(c => c.Id);
 
             builder.Property(c => c.ClaimNumber).IsRequired().HasMaxLength(50);
-            builder.HasIndex(c => c.ClaimNumber).IsUnique();
+            builder.HasIndex(c => new { c.TenantId, c.ClaimNumber }).IsUnique();
 
             builder.Property(c => c.DefectDescription).IsRequired().HasMaxLength(1000);
             builder.Property(c => c.AccessoriesReceived).HasMaxLength(500);

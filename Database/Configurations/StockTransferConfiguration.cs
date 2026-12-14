@@ -10,7 +10,7 @@ namespace Inventory_Management_System.Database.Configurations
         {
             builder.HasKey(t => t.Id);
             builder.Property(t => t.Reference).IsRequired().HasMaxLength(50);
-            builder.HasIndex(t => t.Reference).IsUnique();
+            builder.HasIndex(t => new { t.TenantId, t.Reference }).IsUnique();
             builder.Property(t => t.Status).IsRequired().HasConversion<string>().HasMaxLength(20);
             builder.Property(t => t.Notes).HasMaxLength(1000);
 

@@ -26,7 +26,7 @@ namespace Inventory_Management_System.Database.Configurations
         {
             builder.HasKey(t => t.Id);
             builder.Property(t => t.Name).IsRequired().HasMaxLength(100);
-            builder.HasIndex(t => t.Name).IsUnique();
+            builder.HasIndex(t => new { t.TenantId, t.Name }).IsUnique();
             builder.Property(t => t.PaperSize).IsRequired().HasMaxLength(10);
 
             builder.Property(t => t.PaperWidthMm).HasPrecision(7, 2);

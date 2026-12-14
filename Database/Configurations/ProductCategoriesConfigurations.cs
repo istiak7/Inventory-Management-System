@@ -65,7 +65,8 @@ namespace Inventory_Management_System.Database.Configurations
         {
             builder.HasKey(v => v.Id);
             builder.Property(v => v.SKU).IsRequired().HasMaxLength(50);
-            builder.HasIndex(v => v.SKU).IsUnique();
+            // Per-tenant unique: each organization has its own SKU space.
+            builder.HasIndex(v => new { v.TenantId, v.SKU }).IsUnique();
             builder.Property(v => v.Barcode).HasMaxLength(50);
             builder.Property(v => v.SellingPrice).HasPrecision(18, 2);
             builder.Property(v => v.AttributesJson).HasColumnType("jsonb");

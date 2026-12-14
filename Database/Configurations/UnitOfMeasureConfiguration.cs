@@ -20,8 +20,8 @@ namespace Inventory_Management_System.Database.Configurations
                 .HasComputedColumnSql(FullTextSearch.LookupVectorSql(nameof(UnitOfMeasure.Name), nameof(UnitOfMeasure.ShortName), nameof(UnitOfMeasure.Description)), stored: true);
             builder.HasIndex(u => u.SearchVector).HasMethod("GIN");
 
-            builder.HasIndex(u => u.Name).IsUnique();
-            builder.HasIndex(u => u.ShortName).IsUnique();
+            builder.HasIndex(u => new { u.TenantId, u.Name }).IsUnique();
+            builder.HasIndex(u => new { u.TenantId, u.ShortName }).IsUnique();
 
             // A unit that products use can never be deleted.
             builder.HasMany(u => u.Products)

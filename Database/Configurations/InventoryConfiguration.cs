@@ -10,7 +10,7 @@ namespace Inventory_Management_System.Database.Configurations
         {
             builder.HasKey(s => s.Id);
             builder.Property(s => s.CurrentStock).IsRequired();
-            builder.HasIndex(s => new { s.BranchId, s.ProductVariantId }).IsUnique();
+            builder.HasIndex(s => new { s.TenantId, s.BranchId, s.ProductVariantId }).IsUnique();
 
             // Last safety net against overselling: the database itself refuses negative stock.
             builder.ToTable(t => t.HasCheckConstraint("CK_Stocks_CurrentStock_NotNegative", "\"CurrentStock\" >= 0"));
@@ -62,7 +62,8 @@ namespace Inventory_Management_System.Database.Configurations
         {
             builder.HasKey(s => s.Id);
             builder.Property(s => s.SerialNumber).IsRequired().HasMaxLength(100);
-            builder.HasIndex(s => s.SerialNumber).IsUnique();
+            // Per-tenant unique: a serial number only needs to be unique within an organization.
+            builder.HasIndex(s => new { s.TenantId, s.SerialNumber }).IsUnique();
             builder.Property(s => s.Status).IsRequired().HasConversion<string>().HasMaxLength(20);
             builder.Property(s => s.WarrantyDays).IsRequired();
 

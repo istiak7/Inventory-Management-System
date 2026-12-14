@@ -15,7 +15,7 @@ namespace Inventory_Management_System.Database.Configurations
             builder.Property(s => s.PhoneNumber).HasMaxLength(20);
             builder.Property(s => s.Email).HasMaxLength(100).IsRequired();
             // Unique only when filled in: a supplier made from a customer often has no email.
-            builder.HasIndex(s => s.Email).IsUnique().HasFilter("\"Email\" <> ''");
+            builder.HasIndex(s => new { s.TenantId, s.Email }).IsUnique().HasFilter("\"Email\" <> ''");
             builder.Property(s => s.NID).HasMaxLength(20);
             builder.Property(s => s.Address).HasMaxLength(250).HasDefaultValue(string.Empty);
             // Not unique in the database because older suppliers may share a number;
@@ -52,7 +52,7 @@ namespace Inventory_Management_System.Database.Configurations
                    .HasForeignKey(s => s.BranchId)
                    .OnDelete(DeleteBehavior.Restrict);
 
-            builder.HasIndex(s => s.InvoiceNumber).IsUnique();
+            builder.HasIndex(s => new { s.TenantId, s.InvoiceNumber }).IsUnique();
         }
     }
 

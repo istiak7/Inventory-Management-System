@@ -11,7 +11,7 @@ namespace Inventory_Management_System.Database.Configurations
             builder.HasKey(q => q.Id);
             builder.Property(q => q.QuotationNumber).IsRequired().HasMaxLength(100);
             builder.Property(q => q.BranchId).IsRequired();
-            builder.HasIndex(q => q.QuotationNumber).IsUnique();
+            builder.HasIndex(q => new { q.TenantId, q.QuotationNumber }).IsUnique();
             builder.Property(q => q.Status).IsRequired().HasConversion<string>().HasMaxLength(20);
             builder.Property(q => q.Notes).HasMaxLength(1000);
             builder.Property(q => q.TermsAndConditions).HasMaxLength(4000);

@@ -465,11 +465,13 @@ namespace Inventory_Management_System.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("BranchId")
-                        .IsUnique()
-                        .HasFilter("\"BranchId\" IS NOT NULL");
+                    b.HasIndex("BranchId");
 
                     b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "BranchId")
+                        .IsUnique()
+                        .HasFilter("\"BranchId\" IS NOT NULL");
 
                     b.ToTable("CompanySettings");
                 });
@@ -544,13 +546,13 @@ namespace Inventory_Management_System.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("PhoneNumber")
-                        .IsUnique();
-
                     b.HasIndex("SupplierId")
                         .IsUnique();
 
                     b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "PhoneNumber")
+                        .IsUnique();
 
                     b.ToTable("Customers");
                 });
@@ -729,10 +731,10 @@ namespace Inventory_Management_System.Migrations
                         .IsUnique()
                         .HasFilter("\"IdempotencyKey\" IS NOT NULL");
 
-                    b.HasIndex("InvoiceNumber")
-                        .IsUnique();
-
                     b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "InvoiceNumber")
+                        .IsUnique();
 
                     b.ToTable("CustomerSales");
                 });
@@ -1237,10 +1239,10 @@ namespace Inventory_Management_System.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Name")
-                        .IsUnique();
-
                     b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "Name")
+                        .IsUnique();
 
                     b.ToTable("LabelTemplates");
                 });
@@ -1744,14 +1746,14 @@ namespace Inventory_Management_System.Migrations
 
                     b.HasIndex("ProductVariantId");
 
-                    b.HasIndex("SerialNumber")
-                        .IsUnique();
-
                     b.HasIndex("StockTransferDetailsId");
 
                     b.HasIndex("SupplierPurchaseDetailsId");
 
                     b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "SerialNumber")
+                        .IsUnique();
 
                     b.ToTable("ProductSerials");
                 });
@@ -1890,14 +1892,14 @@ namespace Inventory_Management_System.Migrations
 
                     b.HasIndex("ProductId");
 
-                    b.HasIndex("SKU")
-                        .IsUnique();
-
                     b.HasIndex("SearchVector");
 
                     NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("SearchVector"), "GIN");
 
                     b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "SKU")
+                        .IsUnique();
 
                     b.ToTable("ProductVariants");
                 });
@@ -2105,12 +2107,12 @@ namespace Inventory_Management_System.Migrations
 
                     b.HasIndex("ReturnDate");
 
-                    b.HasIndex("ReturnNumber")
-                        .IsUnique();
-
                     b.HasIndex("SupplierId");
 
                     b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "ReturnNumber")
+                        .IsUnique();
 
                     b.ToTable("PurchaseReturns");
                 });
@@ -2305,10 +2307,10 @@ namespace Inventory_Management_System.Migrations
 
                     b.HasIndex("CustomerId");
 
-                    b.HasIndex("QuotationNumber")
-                        .IsUnique();
-
                     b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "QuotationNumber")
+                        .IsUnique();
 
                     b.ToTable("Quotations");
                 });
@@ -2878,12 +2880,12 @@ namespace Inventory_Management_System.Migrations
 
                     b.HasIndex("ReturnDate");
 
-                    b.HasIndex("ReturnNumber")
-                        .IsUnique();
-
                     b.HasIndex("SaleId");
 
                     b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "ReturnNumber")
+                        .IsUnique();
 
                     b.ToTable("SalesReturns");
                 });
@@ -3035,11 +3037,13 @@ namespace Inventory_Management_System.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
                     b.HasIndex("ProductVariantId");
 
                     b.HasIndex("TenantId");
 
-                    b.HasIndex("BranchId", "ProductVariantId")
+                    b.HasIndex("TenantId", "BranchId", "ProductVariantId")
                         .IsUnique();
 
                     b.ToTable("Stocks", t =>
@@ -3107,12 +3111,12 @@ namespace Inventory_Management_System.Migrations
 
                     b.HasIndex("DestinationBranchId");
 
-                    b.HasIndex("Reference")
-                        .IsUnique();
-
                     b.HasIndex("SourceBranchId");
 
                     b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "Reference")
+                        .IsUnique();
 
                     b.ToTable("StockTransfers");
                 });
@@ -3238,13 +3242,13 @@ namespace Inventory_Management_System.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Email")
-                        .IsUnique()
-                        .HasFilter("\"Email\" <> ''");
-
                     b.HasIndex("PhoneNumber");
 
                     b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "Email")
+                        .IsUnique()
+                        .HasFilter("\"Email\" <> ''");
 
                     b.ToTable("Suppliers");
                 });
@@ -3385,12 +3389,12 @@ namespace Inventory_Management_System.Migrations
 
                     b.HasIndex("BranchId");
 
-                    b.HasIndex("InvoiceNumber")
-                        .IsUnique();
-
                     b.HasIndex("SupplierId");
 
                     b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "InvoiceNumber")
+                        .IsUnique();
 
                     b.ToTable("SupplierPurchases");
                 });
@@ -3669,17 +3673,17 @@ namespace Inventory_Management_System.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Name")
-                        .IsUnique();
-
                     b.HasIndex("SearchVector");
 
                     NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("SearchVector"), "GIN");
 
-                    b.HasIndex("ShortName")
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "Name")
                         .IsUnique();
 
-                    b.HasIndex("TenantId");
+                    b.HasIndex("TenantId", "ShortName")
+                        .IsUnique();
 
                     b.ToTable("UnitOfMeasures", (string)null);
                 });
@@ -3936,9 +3940,6 @@ namespace Inventory_Management_System.Migrations
 
                     b.HasIndex("BranchId");
 
-                    b.HasIndex("ClaimNumber")
-                        .IsUnique();
-
                     b.HasIndex("CustomerId");
 
                     b.HasIndex("ProductSerialId");
@@ -3950,6 +3951,9 @@ namespace Inventory_Management_System.Migrations
                     b.HasIndex("Status");
 
                     b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "ClaimNumber")
+                        .IsUnique();
 
                     b.ToTable("WarrantyClaims");
                 });
