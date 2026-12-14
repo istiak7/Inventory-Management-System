@@ -73,6 +73,9 @@ namespace Inventory_Management_System.Migrations
                     b.Property<int>("SubmoduleId")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("UpDatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -122,6 +125,9 @@ namespace Inventory_Management_System.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("UpDatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -165,6 +171,9 @@ namespace Inventory_Management_System.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("UpDatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -203,6 +212,9 @@ namespace Inventory_Management_System.Migrations
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime>("UpDatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -250,6 +262,9 @@ namespace Inventory_Management_System.Migrations
                         .HasMaxLength(10)
                         .HasColumnType("character varying(10)");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("UpDatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -259,6 +274,8 @@ namespace Inventory_Management_System.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("DefaultLabelTemplateId");
+
+                    b.HasIndex("TenantId");
 
                     b.ToTable("BarcodeSettings");
                 });
@@ -300,6 +317,9 @@ namespace Inventory_Management_System.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("UpDatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -307,6 +327,8 @@ namespace Inventory_Management_System.Migrations
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
 
                     b.ToTable("Branches");
                 });
@@ -349,6 +371,9 @@ namespace Inventory_Management_System.Migrations
                         .HasColumnType("tsvector")
                         .HasComputedColumnSql("setweight(to_tsvector('simple', coalesce(\"Name\", '')), 'A') || setweight(to_tsvector('simple', coalesce(\"Description\", '')), 'B')", true);
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("UpDatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -360,6 +385,8 @@ namespace Inventory_Management_System.Migrations
                     b.HasIndex("SearchVector");
 
                     NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("SearchVector"), "GIN");
+
+                    b.HasIndex("TenantId");
 
                     b.ToTable("Brands");
                 });
@@ -422,6 +449,9 @@ namespace Inventory_Management_System.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("UpDatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -438,6 +468,8 @@ namespace Inventory_Management_System.Migrations
                     b.HasIndex("BranchId")
                         .IsUnique()
                         .HasFilter("\"BranchId\" IS NOT NULL");
+
+                    b.HasIndex("TenantId");
 
                     b.ToTable("CompanySettings");
                 });
@@ -501,6 +533,9 @@ namespace Inventory_Management_System.Migrations
                     b.Property<int?>("SupplierId")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("UpDatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -514,6 +549,8 @@ namespace Inventory_Management_System.Migrations
 
                     b.HasIndex("SupplierId")
                         .IsUnique();
+
+                    b.HasIndex("TenantId");
 
                     b.ToTable("Customers");
                 });
@@ -560,6 +597,9 @@ namespace Inventory_Management_System.Migrations
                     b.Property<int?>("ReversalOfId")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("UpDatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -573,6 +613,8 @@ namespace Inventory_Management_System.Migrations
                     b.HasIndex("CustomerId");
 
                     b.HasIndex("ReversalOfId");
+
+                    b.HasIndex("TenantId");
 
                     b.ToTable("CustomerPayments");
                 });
@@ -657,6 +699,9 @@ namespace Inventory_Management_System.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<decimal>("TotalAmount")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
@@ -686,6 +731,8 @@ namespace Inventory_Management_System.Migrations
 
                     b.HasIndex("InvoiceNumber")
                         .IsUnique();
+
+                    b.HasIndex("TenantId");
 
                     b.ToTable("CustomerSales");
                 });
@@ -731,6 +778,9 @@ namespace Inventory_Management_System.Migrations
                     b.Property<int?>("SalesReturnId")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("TransactionDate")
                         .HasColumnType("timestamp with time zone");
 
@@ -752,6 +802,8 @@ namespace Inventory_Management_System.Migrations
                     b.HasIndex("SaleId");
 
                     b.HasIndex("SalesReturnId");
+
+                    b.HasIndex("TenantId");
 
                     b.HasIndex("CustomerId", "TransactionDate");
 
@@ -785,6 +837,9 @@ namespace Inventory_Management_System.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("UpDatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -792,6 +847,8 @@ namespace Inventory_Management_System.Migrations
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
 
                     b.ToTable("Departments");
                 });
@@ -823,6 +880,9 @@ namespace Inventory_Management_System.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("UpDatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -830,6 +890,8 @@ namespace Inventory_Management_System.Migrations
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
 
                     b.ToTable("Designations");
                 });
@@ -877,6 +939,9 @@ namespace Inventory_Management_System.Migrations
                     b.Property<int?>("RecordByUserId")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("UpDatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -890,6 +955,8 @@ namespace Inventory_Management_System.Migrations
                     b.HasIndex("ExpenseCategoryId");
 
                     b.HasIndex("RecordByUserId");
+
+                    b.HasIndex("TenantId");
 
                     b.ToTable("Expenses");
                 });
@@ -918,6 +985,9 @@ namespace Inventory_Management_System.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("UpDatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -925,6 +995,8 @@ namespace Inventory_Management_System.Migrations
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
 
                     b.ToTable("ExpenseCategories");
                 });
@@ -964,6 +1036,9 @@ namespace Inventory_Management_System.Migrations
                     b.Property<int?>("SupplierPurchaseDetailsId")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("TransactionDate")
                         .HasColumnType("timestamp with time zone");
 
@@ -983,6 +1058,8 @@ namespace Inventory_Management_System.Migrations
                     b.HasIndex("ProductVariantId");
 
                     b.HasIndex("SupplierPurchaseDetailsId");
+
+                    b.HasIndex("TenantId");
 
                     b.HasIndex("BranchId", "ProductVariantId", "TransactionDate");
 
@@ -1026,6 +1103,9 @@ namespace Inventory_Management_System.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("TotalLabels")
                         .HasColumnType("integer");
 
@@ -1040,6 +1120,8 @@ namespace Inventory_Management_System.Migrations
                     b.HasIndex("CreatedAt");
 
                     b.HasIndex("LabelTemplateId");
+
+                    b.HasIndex("TenantId");
 
                     b.ToTable("LabelPrintJobs");
                 });
@@ -1140,6 +1222,9 @@ namespace Inventory_Management_System.Migrations
                     b.Property<bool>("ShowVariant")
                         .HasColumnType("boolean");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("UpDatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -1154,6 +1239,8 @@ namespace Inventory_Management_System.Migrations
 
                     b.HasIndex("Name")
                         .IsUnique();
+
+                    b.HasIndex("TenantId");
 
                     b.ToTable("LabelTemplates");
                 });
@@ -1203,6 +1290,9 @@ namespace Inventory_Management_System.Migrations
                     b.Property<int>("SupplierPaymentId")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("UpDatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -1226,6 +1316,8 @@ namespace Inventory_Management_System.Migrations
 
                     b.HasIndex("SupplierPaymentId")
                         .IsUnique();
+
+                    b.HasIndex("TenantId");
 
                     b.ToTable("PartySettlements");
                 });
@@ -1256,6 +1348,9 @@ namespace Inventory_Management_System.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime>("UpDatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -1311,6 +1406,9 @@ namespace Inventory_Management_System.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<decimal>("TotalAmount")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
@@ -1326,6 +1424,8 @@ namespace Inventory_Management_System.Migrations
                     b.HasIndex("BranchId");
 
                     b.HasIndex("CustomerId");
+
+                    b.HasIndex("TenantId");
 
                     b.ToTable("PosHeldSales");
                 });
@@ -1423,6 +1523,9 @@ namespace Inventory_Management_System.Migrations
                     b.Property<bool>("ReceiptShowLogo")
                         .HasColumnType("boolean");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("UpDatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -1434,6 +1537,8 @@ namespace Inventory_Management_System.Migrations
                     b.HasIndex("DefaultBranchId");
 
                     b.HasIndex("DefaultCustomerId");
+
+                    b.HasIndex("TenantId");
 
                     b.ToTable("PosSettings", t =>
                         {
@@ -1484,6 +1589,9 @@ namespace Inventory_Management_System.Migrations
                     b.Property<int>("ProductSubCategoryId")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<int?>("UnitOfMeasureId")
                         .HasColumnType("integer");
 
@@ -1502,6 +1610,8 @@ namespace Inventory_Management_System.Migrations
                     b.HasIndex("BrandId");
 
                     b.HasIndex("ProductSubCategoryId");
+
+                    b.HasIndex("TenantId");
 
                     b.HasIndex("UnitOfMeasureId");
 
@@ -1551,6 +1661,9 @@ namespace Inventory_Management_System.Migrations
                         .HasColumnType("tsvector")
                         .HasComputedColumnSql("setweight(to_tsvector('simple', coalesce(\"CategoryName\", '')), 'A') || setweight(to_tsvector('simple', coalesce(\"Code\", '')), 'B') || setweight(to_tsvector('simple', coalesce(\"Description\", '')), 'B')", true);
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("UpDatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -1562,6 +1675,8 @@ namespace Inventory_Management_System.Migrations
                     b.HasIndex("SearchVector");
 
                     NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("SearchVector"), "GIN");
+
+                    b.HasIndex("TenantId");
 
                     b.ToTable("ProductCategories");
                 });
@@ -1611,6 +1726,9 @@ namespace Inventory_Management_System.Migrations
                     b.Property<int>("SupplierPurchaseDetailsId")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("UpDatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -1632,6 +1750,8 @@ namespace Inventory_Management_System.Migrations
                     b.HasIndex("StockTransferDetailsId");
 
                     b.HasIndex("SupplierPurchaseDetailsId");
+
+                    b.HasIndex("TenantId");
 
                     b.ToTable("ProductSerials");
                 });
@@ -1682,6 +1802,9 @@ namespace Inventory_Management_System.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("UpDatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -1695,6 +1818,8 @@ namespace Inventory_Management_System.Migrations
                     b.HasIndex("SearchVector");
 
                     NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("SearchVector"), "GIN");
+
+                    b.HasIndex("TenantId");
 
                     b.ToTable("ProductSubCategories");
                 });
@@ -1748,6 +1873,9 @@ namespace Inventory_Management_System.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("UpDatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -1768,6 +1896,8 @@ namespace Inventory_Management_System.Migrations
                     b.HasIndex("SearchVector");
 
                     NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("SearchVector"), "GIN");
+
+                    b.HasIndex("TenantId");
 
                     b.ToTable("ProductVariants");
                 });
@@ -1861,6 +1991,9 @@ namespace Inventory_Management_System.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("UpDatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -1870,6 +2003,8 @@ namespace Inventory_Management_System.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("PurchaseId");
+
+                    b.HasIndex("TenantId");
 
                     b.ToTable("PurchaseEdits");
                 });
@@ -1949,6 +2084,9 @@ namespace Inventory_Management_System.Migrations
                     b.Property<int>("SupplierId")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<decimal>("TotalAmount")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
@@ -1971,6 +2109,8 @@ namespace Inventory_Management_System.Migrations
                         .IsUnique();
 
                     b.HasIndex("SupplierId");
+
+                    b.HasIndex("TenantId");
 
                     b.ToTable("PurchaseReturns");
                 });
@@ -2008,6 +2148,9 @@ namespace Inventory_Management_System.Migrations
                     b.Property<int>("SupplierPurchaseDetailsId")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<decimal>("UnitPrice")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
@@ -2025,6 +2168,8 @@ namespace Inventory_Management_System.Migrations
                     b.HasIndex("PurchaseReturnId");
 
                     b.HasIndex("SupplierPurchaseDetailsId");
+
+                    b.HasIndex("TenantId");
 
                     b.ToTable("PurchaseReturnLines");
                 });
@@ -2052,6 +2197,9 @@ namespace Inventory_Management_System.Migrations
                     b.Property<int>("PurchaseReturnLineId")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("UpDatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -2063,6 +2211,8 @@ namespace Inventory_Management_System.Migrations
                     b.HasIndex("ProductSerialId");
 
                     b.HasIndex("PurchaseReturnLineId");
+
+                    b.HasIndex("TenantId");
 
                     b.ToTable("PurchaseReturnSerials");
                 });
@@ -2125,6 +2275,9 @@ namespace Inventory_Management_System.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("TermsAndConditions")
                         .HasMaxLength(4000)
                         .HasColumnType("character varying(4000)");
@@ -2154,6 +2307,8 @@ namespace Inventory_Management_System.Migrations
 
                     b.HasIndex("QuotationNumber")
                         .IsUnique();
+
+                    b.HasIndex("TenantId");
 
                     b.ToTable("Quotations");
                 });
@@ -2198,6 +2353,9 @@ namespace Inventory_Management_System.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<decimal>("TotalAmount")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
@@ -2226,6 +2384,8 @@ namespace Inventory_Management_System.Migrations
                     b.HasIndex("ProductVariantId");
 
                     b.HasIndex("QuotationId");
+
+                    b.HasIndex("TenantId");
 
                     b.ToTable("QuotationDetails");
                 });
@@ -2257,6 +2417,9 @@ namespace Inventory_Management_System.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("UpDatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -2267,6 +2430,8 @@ namespace Inventory_Management_System.Migrations
 
                     b.HasIndex("Name")
                         .IsUnique();
+
+                    b.HasIndex("TenantId");
 
                     b.ToTable("Roles");
                 });
@@ -2294,6 +2459,9 @@ namespace Inventory_Management_System.Migrations
                     b.Property<int>("RoleId")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("UpDatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -2303,6 +2471,8 @@ namespace Inventory_Management_System.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("MenuActionId");
+
+                    b.HasIndex("TenantId");
 
                     b.HasIndex("RoleId", "MenuActionId")
                         .IsUnique();
@@ -2333,6 +2503,9 @@ namespace Inventory_Management_System.Migrations
                     b.Property<int>("RoleId")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("UpDatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -2342,6 +2515,8 @@ namespace Inventory_Management_System.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("PermissionId");
+
+                    b.HasIndex("TenantId");
 
                     b.HasIndex("RoleId", "PermissionId")
                         .IsUnique();
@@ -2383,6 +2558,9 @@ namespace Inventory_Management_System.Migrations
                     b.Property<int>("SaleId")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("UpDatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -2394,6 +2572,8 @@ namespace Inventory_Management_System.Migrations
                     b.HasIndex("CustomerPaymentId");
 
                     b.HasIndex("SaleId");
+
+                    b.HasIndex("TenantId");
 
                     b.ToTable("SaleCustomerPayments");
                 });
@@ -2435,6 +2615,9 @@ namespace Inventory_Management_System.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<decimal>("TotalAmount")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
@@ -2466,6 +2649,8 @@ namespace Inventory_Management_System.Migrations
                     b.HasIndex("ProductVariantId");
 
                     b.HasIndex("SaleId");
+
+                    b.HasIndex("TenantId");
 
                     b.ToTable("SaleDetails");
                 });
@@ -2575,6 +2760,9 @@ namespace Inventory_Management_System.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("UpDatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -2584,6 +2772,8 @@ namespace Inventory_Management_System.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("SaleId");
+
+                    b.HasIndex("TenantId");
 
                     b.ToTable("SaleEdits");
                 });
@@ -2667,6 +2857,9 @@ namespace Inventory_Management_System.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<decimal>("TotalAmount")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
@@ -2689,6 +2882,8 @@ namespace Inventory_Management_System.Migrations
                         .IsUnique();
 
                     b.HasIndex("SaleId");
+
+                    b.HasIndex("TenantId");
 
                     b.ToTable("SalesReturns");
                 });
@@ -2732,6 +2927,9 @@ namespace Inventory_Management_System.Migrations
                     b.Property<int>("SalesReturnId")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<decimal>("UnitCost")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
@@ -2755,6 +2953,8 @@ namespace Inventory_Management_System.Migrations
                     b.HasIndex("SaleDetailsId");
 
                     b.HasIndex("SalesReturnId");
+
+                    b.HasIndex("TenantId");
 
                     b.ToTable("SalesReturnLines");
                 });
@@ -2780,6 +2980,9 @@ namespace Inventory_Management_System.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime>("UpDatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -2821,6 +3024,9 @@ namespace Inventory_Management_System.Migrations
                     b.Property<int>("ProductVariantId")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("UpDatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -2830,6 +3036,8 @@ namespace Inventory_Management_System.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ProductVariantId");
+
+                    b.HasIndex("TenantId");
 
                     b.HasIndex("BranchId", "ProductVariantId")
                         .IsUnique();
@@ -2886,6 +3094,9 @@ namespace Inventory_Management_System.Migrations
                     b.Property<DateTime?>("SubmittedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("UpDatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -2900,6 +3111,8 @@ namespace Inventory_Management_System.Migrations
                         .IsUnique();
 
                     b.HasIndex("SourceBranchId");
+
+                    b.HasIndex("TenantId");
 
                     b.ToTable("StockTransfers");
                 });
@@ -2936,6 +3149,9 @@ namespace Inventory_Management_System.Migrations
                     b.Property<int>("StockTransferId")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("UpDatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -2947,6 +3163,8 @@ namespace Inventory_Management_System.Migrations
                     b.HasIndex("ProductVariantId");
 
                     b.HasIndex("StockTransferId");
+
+                    b.HasIndex("TenantId");
 
                     b.ToTable("StockTransferDetails");
                 });
@@ -3009,6 +3227,9 @@ namespace Inventory_Management_System.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("UpDatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -3022,6 +3243,8 @@ namespace Inventory_Management_System.Migrations
                         .HasFilter("\"Email\" <> ''");
 
                     b.HasIndex("PhoneNumber");
+
+                    b.HasIndex("TenantId");
 
                     b.ToTable("Suppliers");
                 });
@@ -3065,6 +3288,9 @@ namespace Inventory_Management_System.Migrations
                     b.Property<int>("SupplierId")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("UpDatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -3076,6 +3302,8 @@ namespace Inventory_Management_System.Migrations
                     b.HasIndex("BranchId");
 
                     b.HasIndex("SupplierId");
+
+                    b.HasIndex("TenantId");
 
                     b.ToTable("SupplierPayments");
                 });
@@ -3140,6 +3368,9 @@ namespace Inventory_Management_System.Migrations
                     b.Property<int>("SupplierId")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<decimal>("TotalAmount")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
@@ -3158,6 +3389,8 @@ namespace Inventory_Management_System.Migrations
                         .IsUnique();
 
                     b.HasIndex("SupplierId");
+
+                    b.HasIndex("TenantId");
 
                     b.ToTable("SupplierPurchases");
                 });
@@ -3196,6 +3429,9 @@ namespace Inventory_Management_System.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<decimal>("TotalAmount")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
@@ -3218,6 +3454,8 @@ namespace Inventory_Management_System.Migrations
                     b.HasIndex("ProductVariantId");
 
                     b.HasIndex("PurchaseId");
+
+                    b.HasIndex("TenantId");
 
                     b.ToTable("SupplierPurchaseDetails");
                 });
@@ -3256,6 +3494,9 @@ namespace Inventory_Management_System.Migrations
                     b.Property<int>("SupplierPurchaseId")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("UpDatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -3267,6 +3508,8 @@ namespace Inventory_Management_System.Migrations
                     b.HasIndex("SupplierPaymentId");
 
                     b.HasIndex("SupplierPurchaseId");
+
+                    b.HasIndex("TenantId");
 
                     b.ToTable("SupplierPurchasePayments");
                 });
@@ -3312,6 +3555,9 @@ namespace Inventory_Management_System.Migrations
                     b.Property<int?>("SupplierPurchaseId")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("TransactionDate")
                         .HasColumnType("timestamp with time zone");
 
@@ -3333,6 +3579,8 @@ namespace Inventory_Management_System.Migrations
                     b.HasIndex("SupplierPaymentId");
 
                     b.HasIndex("SupplierPurchaseId");
+
+                    b.HasIndex("TenantId");
 
                     b.HasIndex("SupplierId", "TransactionDate");
 
@@ -3410,6 +3658,9 @@ namespace Inventory_Management_System.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("UpDatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -3427,6 +3678,8 @@ namespace Inventory_Management_System.Migrations
 
                     b.HasIndex("ShortName")
                         .IsUnique();
+
+                    b.HasIndex("TenantId");
 
                     b.ToTable("UnitOfMeasures", (string)null);
                 });
@@ -3518,6 +3771,9 @@ namespace Inventory_Management_System.Migrations
                     b.Property<int>("PermissionId")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("UpDatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -3530,6 +3786,8 @@ namespace Inventory_Management_System.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("PermissionId");
+
+                    b.HasIndex("TenantId");
 
                     b.HasIndex("UserId", "PermissionId")
                         .IsUnique();
@@ -3556,6 +3814,9 @@ namespace Inventory_Management_System.Migrations
 
                     b.Property<int>("IsActive")
                         .HasColumnType("integer");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("TokenHash")
                         .IsRequired()
@@ -3659,6 +3920,9 @@ namespace Inventory_Management_System.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("UpDatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -3684,6 +3948,8 @@ namespace Inventory_Management_System.Migrations
                     b.HasIndex("SaleDetailsId");
 
                     b.HasIndex("Status");
+
+                    b.HasIndex("TenantId");
 
                     b.ToTable("WarrantyClaims");
                 });
@@ -3735,7 +4001,28 @@ namespace Inventory_Management_System.Migrations
                         .HasForeignKey("DefaultLabelTemplateId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("DefaultLabelTemplate");
+                });
+
+            modelBuilder.Entity("Inventory_Management_System.Entities.Branch", b =>
+                {
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Inventory_Management_System.Entities.Brand", b =>
+                {
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Inventory_Management_System.Entities.CompanySetting", b =>
@@ -3744,6 +4031,11 @@ namespace Inventory_Management_System.Migrations
                         .WithMany()
                         .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Branch");
                 });
@@ -3754,6 +4046,11 @@ namespace Inventory_Management_System.Migrations
                         .WithOne("Customer")
                         .HasForeignKey("Inventory_Management_System.Entities.Customer", "SupplierId")
                         .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Supplier");
                 });
@@ -3777,6 +4074,11 @@ namespace Inventory_Management_System.Migrations
                         .HasForeignKey("ReversalOfId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Branch");
 
                     b.Navigation("Customer");
@@ -3797,6 +4099,11 @@ namespace Inventory_Management_System.Migrations
                         .HasForeignKey("CustomerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Branch");
 
@@ -3825,6 +4132,11 @@ namespace Inventory_Management_System.Migrations
                         .WithMany()
                         .HasForeignKey("SalesReturnId");
 
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Customer");
 
                     b.Navigation("CustomerPayment");
@@ -3832,6 +4144,22 @@ namespace Inventory_Management_System.Migrations
                     b.Navigation("CustomerSale");
 
                     b.Navigation("SalesReturn");
+                });
+
+            modelBuilder.Entity("Inventory_Management_System.Entities.Department", b =>
+                {
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Inventory_Management_System.Entities.Designation", b =>
+                {
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Inventory_Management_System.Entities.Expense", b =>
@@ -3852,11 +4180,24 @@ namespace Inventory_Management_System.Migrations
                         .WithMany()
                         .HasForeignKey("RecordByUserId");
 
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Branch");
 
                     b.Navigation("ExpenseCategory");
 
                     b.Navigation("RecordByUser");
+                });
+
+            modelBuilder.Entity("Inventory_Management_System.Entities.ExpenseCategory", b =>
+                {
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Inventory_Management_System.Entities.InventoryTransaction", b =>
@@ -3878,6 +4219,11 @@ namespace Inventory_Management_System.Migrations
                         .HasForeignKey("SupplierPurchaseDetailsId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Branch");
 
                     b.Navigation("ProductVariant");
@@ -3892,7 +4238,20 @@ namespace Inventory_Management_System.Migrations
                         .HasForeignKey("LabelTemplateId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("LabelTemplate");
+                });
+
+            modelBuilder.Entity("Inventory_Management_System.Entities.LabelTemplate", b =>
+                {
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Inventory_Management_System.Entities.PartySettlement", b =>
@@ -3936,6 +4295,11 @@ namespace Inventory_Management_System.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Customer");
 
                     b.Navigation("CustomerPayment");
@@ -3964,6 +4328,11 @@ namespace Inventory_Management_System.Migrations
                         .HasForeignKey("CustomerId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Branch");
 
                     b.Navigation("Customer");
@@ -3980,6 +4349,11 @@ namespace Inventory_Management_System.Migrations
                         .WithMany()
                         .HasForeignKey("DefaultCustomerId")
                         .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("DefaultBranch");
 
@@ -4000,6 +4374,11 @@ namespace Inventory_Management_System.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Inventory_Management_System.Entities.UnitOfMeasure", "UnitOfMeasure")
                         .WithMany("Products")
                         .HasForeignKey("UnitOfMeasureId")
@@ -4010,6 +4389,14 @@ namespace Inventory_Management_System.Migrations
                     b.Navigation("ProductSubCategories");
 
                     b.Navigation("UnitOfMeasure");
+                });
+
+            modelBuilder.Entity("Inventory_Management_System.Entities.ProductCategories", b =>
+                {
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Inventory_Management_System.Entities.ProductSerial", b =>
@@ -4037,6 +4424,11 @@ namespace Inventory_Management_System.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Branch");
 
                     b.Navigation("ProductVariant");
@@ -4054,6 +4446,11 @@ namespace Inventory_Management_System.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("ProductCategories");
                 });
 
@@ -4065,6 +4462,11 @@ namespace Inventory_Management_System.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Product");
                 });
 
@@ -4075,6 +4477,11 @@ namespace Inventory_Management_System.Migrations
                         .HasForeignKey("PurchaseId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("SupplierPurchase");
                 });
@@ -4098,6 +4505,11 @@ namespace Inventory_Management_System.Migrations
                         .HasForeignKey("SupplierId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Branch");
 
@@ -4126,6 +4538,11 @@ namespace Inventory_Management_System.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("ProductVariant");
 
                     b.Navigation("PurchaseReturn");
@@ -4146,6 +4563,11 @@ namespace Inventory_Management_System.Migrations
                         .HasForeignKey("PurchaseReturnLineId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("ProductSerial");
 
@@ -4171,6 +4593,11 @@ namespace Inventory_Management_System.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Branch");
 
                     b.Navigation("ConvertedSale");
@@ -4192,9 +4619,22 @@ namespace Inventory_Management_System.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("ProductVariant");
 
                     b.Navigation("Quotation");
+                });
+
+            modelBuilder.Entity("Inventory_Management_System.Entities.Role", b =>
+                {
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Inventory_Management_System.Entities.RoleMenuAction", b =>
@@ -4210,6 +4650,11 @@ namespace Inventory_Management_System.Migrations
                         .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("MenuAction");
 
@@ -4230,6 +4675,11 @@ namespace Inventory_Management_System.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Permission");
 
                     b.Navigation("Role");
@@ -4248,6 +4698,11 @@ namespace Inventory_Management_System.Migrations
                         .HasForeignKey("SaleId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("CustomerPayment");
 
@@ -4272,6 +4727,11 @@ namespace Inventory_Management_System.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("CustomerSale");
 
                     b.Navigation("ProductSerial");
@@ -4286,6 +4746,11 @@ namespace Inventory_Management_System.Migrations
                         .HasForeignKey("SaleId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("CustomerSale");
                 });
@@ -4309,6 +4774,11 @@ namespace Inventory_Management_System.Migrations
                         .HasForeignKey("SaleId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Branch");
 
@@ -4342,6 +4812,11 @@ namespace Inventory_Management_System.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("ProductSerial");
 
                     b.Navigation("ProductVariant");
@@ -4365,6 +4840,11 @@ namespace Inventory_Management_System.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Branch");
 
                     b.Navigation("ProductVariant");
@@ -4383,6 +4863,11 @@ namespace Inventory_Management_System.Migrations
                         .HasForeignKey("SourceBranchId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("DestinationBranch");
 
@@ -4403,9 +4888,22 @@ namespace Inventory_Management_System.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("ProductVariant");
 
                     b.Navigation("StockTransfer");
+                });
+
+            modelBuilder.Entity("Inventory_Management_System.Entities.Supplier", b =>
+                {
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Inventory_Management_System.Entities.SupplierPayment", b =>
@@ -4421,6 +4919,11 @@ namespace Inventory_Management_System.Migrations
                         .HasForeignKey("SupplierId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Branch");
 
@@ -4441,6 +4944,11 @@ namespace Inventory_Management_System.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Branch");
 
                     b.Navigation("Supplier");
@@ -4460,6 +4968,11 @@ namespace Inventory_Management_System.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("ProductVariant");
 
                     b.Navigation("SupplierPurchase");
@@ -4478,6 +4991,11 @@ namespace Inventory_Management_System.Migrations
                         .HasForeignKey("SupplierPurchaseId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("SupplierPayment");
 
@@ -4506,6 +5024,11 @@ namespace Inventory_Management_System.Migrations
                         .HasForeignKey("SupplierPurchaseId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("PurchaseReturn");
 
                     b.Navigation("Supplier");
@@ -4513,6 +5036,14 @@ namespace Inventory_Management_System.Migrations
                     b.Navigation("SupplierPayment");
 
                     b.Navigation("SupplierPurchase");
+                });
+
+            modelBuilder.Entity("Inventory_Management_System.Entities.UnitOfMeasure", b =>
+                {
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Inventory_Management_System.Entities.User", b =>
@@ -4547,6 +5078,11 @@ namespace Inventory_Management_System.Migrations
                         .HasForeignKey("PermissionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Inventory_Management_System.Entities.User", "User")
                         .WithMany("UserPermissions")
@@ -4600,6 +5136,11 @@ namespace Inventory_Management_System.Migrations
                         .HasForeignKey("SaleDetailsId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Inventory_Management_System.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Branch");
 

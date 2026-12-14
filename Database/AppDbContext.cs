@@ -1,3 +1,4 @@
+using System.Reflection;
 using Inventory_Management_System.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
@@ -6,6 +7,28 @@ namespace Inventory_Management_System.Database
 {
     public class AppDbContext : DbContext
     {
+        // Platform-global tables: shared by all tenants, so NOT tenant-scoped (no tenant
+        // filter, no tenant FK). Everything else that derives from BaseEntity is tenant-owned.
+        private static readonly HashSet<Type> PlatformGlobalTypes =
+        [
+            typeof(AppModule), typeof(AppSubmodule), typeof(AppMenu), typeof(AppMenuAction),
+            typeof(Permission), typeof(SeedHistory), typeof(UserRefreshToken),
+        ];
+
+        // Tenant-owned tables that ALSO carry a single BranchId and are branch-scoped today.
+        // These get a combined tenant+branch filter; StockTransfer (two branches) is separate.
+        private static readonly HashSet<Type> BranchScopedTypes =
+        [
+            typeof(Stock), typeof(InventoryTransaction), typeof(ProductSerial),
+            typeof(CustomerSale), typeof(CustomerPayment), typeof(SupplierPurchase),
+            typeof(SupplierPayment), typeof(SalesReturn), typeof(PurchaseReturn),
+            typeof(WarrantyClaim), typeof(Quotation),
+        ];
+
+        private static readonly MethodInfo TenantOnlyFilterMethod =
+            typeof(AppDbContext).GetMethod(nameof(ApplyTenantOnlyFilter),
+                BindingFlags.Instance | BindingFlags.NonPublic)!;
+
         // Tenant scoping: a tenant user only sees their own organization's data.
         // Platform users (SuperAdmin, TenantId null) see everything (filter is a no-op),
         // exactly like a branch-less admin sees every branch.
@@ -49,7 +72,7 @@ namespace Inventory_Management_System.Database
             base.OnModelCreating(modelBuilder);
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
 
-            ApplyBranchFilters(modelBuilder);
+            ApplyTenantAndBranchScoping(modelBuilder);
 
             foreach (var entityType in modelBuilder.Model.GetEntityTypes())
             {
@@ -63,38 +86,73 @@ namespace Inventory_Management_System.Database
             }
         }
 
-        // Only rows of the current user's branch are visible when a branch is set.
-        // When no branch is set (admin/system) the filter is a no-op (returns everything).
+        // Tenant scoping sits on top of branch scoping. A tenant user only sees their tenant's
+        // rows; a platform user (TenantId null) sees everything — exactly like a branch-less
+        // admin. This adds, to every tenant-owned BaseEntity table: a TenantId index, a FK to
+        // Tenant, and a query filter (tenant-only, or combined tenant+branch for branch tables).
+        private void ApplyTenantAndBranchScoping(ModelBuilder modelBuilder)
+        {
+            foreach (var entityType in modelBuilder.Model.GetEntityTypes())
+            {
+                var clr = entityType.ClrType;
+                if (!typeof(BaseEntity).IsAssignableFrom(clr)) continue;
+                if (PlatformGlobalTypes.Contains(clr)) continue;
+
+                // User's tenant index, FK and navigation are defined in UserConfiguration.
+                if (clr != typeof(User))
+                {
+                    modelBuilder.Entity(clr).HasIndex("TenantId");
+                    modelBuilder.Entity(clr)
+                        .HasOne(typeof(Tenant)).WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                }
+
+                // Branch tables get a combined tenant+branch filter below; every other
+                // tenant-owned table gets a tenant-only filter here.
+                if (!BranchScopedTypes.Contains(clr) && clr != typeof(StockTransfer))
+                    TenantOnlyFilterMethod.MakeGenericMethod(clr).Invoke(this, [modelBuilder]);
+            }
+
+            ApplyBranchFilters(modelBuilder);
+        }
+
+        // tenant-only: show the row when there is no tenant context (platform) or it matches.
+        private void ApplyTenantOnlyFilter<T>(ModelBuilder modelBuilder) where T : class =>
+            modelBuilder.Entity<T>().HasQueryFilter(
+                e => !_filterByTenant || EF.Property<Guid?>(e, "TenantId") == _tenantId);
+
+        // Branch tables: must match the tenant (if any) AND the branch (if any).
+        // When no tenant/branch is set the matching part is a no-op (returns everything).
         private void ApplyBranchFilters(ModelBuilder modelBuilder)
         {
-            modelBuilder.Entity<Stock>()
-                .HasQueryFilter(e => !_filterByBranch || e.BranchId == _branchId);
-            modelBuilder.Entity<InventoryTransaction>()
-                .HasQueryFilter(e => !_filterByBranch || e.BranchId == _branchId);
-            modelBuilder.Entity<ProductSerial>()
-                .HasQueryFilter(e => !_filterByBranch || e.BranchId == _branchId);
-            modelBuilder.Entity<CustomerSale>()
-                .HasQueryFilter(e => !_filterByBranch || e.BranchId == _branchId);
-            modelBuilder.Entity<CustomerPayment>()
-                .HasQueryFilter(e => !_filterByBranch || e.BranchId == _branchId);
-            modelBuilder.Entity<SupplierPurchase>()
-                .HasQueryFilter(e => !_filterByBranch || e.BranchId == _branchId);
-            modelBuilder.Entity<SupplierPayment>()
-                .HasQueryFilter(e => !_filterByBranch || e.BranchId == _branchId);
-            modelBuilder.Entity<SalesReturn>()
-                .HasQueryFilter(e => !_filterByBranch || e.BranchId == _branchId);
-            modelBuilder.Entity<PurchaseReturn>()
-                .HasQueryFilter(e => !_filterByBranch || e.BranchId == _branchId);
-            modelBuilder.Entity<WarrantyClaim>()
-                .HasQueryFilter(e => !_filterByBranch || e.BranchId == _branchId);
-            modelBuilder.Entity<Quotation>()
-                .HasQueryFilter(e => !_filterByBranch || e.BranchId == _branchId);
+            modelBuilder.Entity<Stock>().HasQueryFilter(e =>
+                (!_filterByTenant || e.TenantId == _tenantId) && (!_filterByBranch || e.BranchId == _branchId));
+            modelBuilder.Entity<InventoryTransaction>().HasQueryFilter(e =>
+                (!_filterByTenant || e.TenantId == _tenantId) && (!_filterByBranch || e.BranchId == _branchId));
+            modelBuilder.Entity<ProductSerial>().HasQueryFilter(e =>
+                (!_filterByTenant || e.TenantId == _tenantId) && (!_filterByBranch || e.BranchId == _branchId));
+            modelBuilder.Entity<CustomerSale>().HasQueryFilter(e =>
+                (!_filterByTenant || e.TenantId == _tenantId) && (!_filterByBranch || e.BranchId == _branchId));
+            modelBuilder.Entity<CustomerPayment>().HasQueryFilter(e =>
+                (!_filterByTenant || e.TenantId == _tenantId) && (!_filterByBranch || e.BranchId == _branchId));
+            modelBuilder.Entity<SupplierPurchase>().HasQueryFilter(e =>
+                (!_filterByTenant || e.TenantId == _tenantId) && (!_filterByBranch || e.BranchId == _branchId));
+            modelBuilder.Entity<SupplierPayment>().HasQueryFilter(e =>
+                (!_filterByTenant || e.TenantId == _tenantId) && (!_filterByBranch || e.BranchId == _branchId));
+            modelBuilder.Entity<SalesReturn>().HasQueryFilter(e =>
+                (!_filterByTenant || e.TenantId == _tenantId) && (!_filterByBranch || e.BranchId == _branchId));
+            modelBuilder.Entity<PurchaseReturn>().HasQueryFilter(e =>
+                (!_filterByTenant || e.TenantId == _tenantId) && (!_filterByBranch || e.BranchId == _branchId));
+            modelBuilder.Entity<WarrantyClaim>().HasQueryFilter(e =>
+                (!_filterByTenant || e.TenantId == _tenantId) && (!_filterByBranch || e.BranchId == _branchId));
+            modelBuilder.Entity<Quotation>().HasQueryFilter(e =>
+                (!_filterByTenant || e.TenantId == _tenantId) && (!_filterByBranch || e.BranchId == _branchId));
 
             // A transfer touches two branches: staff see it if their branch is either side.
-            modelBuilder.Entity<StockTransfer>()
-                .HasQueryFilter(e => !_filterByBranch
-                    || e.SourceBranchId == _branchId
-                    || e.DestinationBranchId == _branchId);
+            modelBuilder.Entity<StockTransfer>().HasQueryFilter(e =>
+                (!_filterByTenant || e.TenantId == _tenantId)
+                && (!_filterByBranch || e.SourceBranchId == _branchId || e.DestinationBranchId == _branchId));
         }
 
         public override async Task<int> SaveChangesAsync(
@@ -102,6 +160,7 @@ namespace Inventory_Management_System.Database
             CancellationToken cancellationToken = default)
         {
             await SyncSearchTextAsync(cancellationToken);
+            StampTenant();
             StampAuditFields();
             return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
         }
@@ -109,8 +168,26 @@ namespace Inventory_Management_System.Database
         public override int SaveChanges(bool acceptAllChangesOnSuccess)
         {
             SyncSearchText();
+            StampTenant();
             StampAuditFields();
             return base.SaveChanges(acceptAllChangesOnSuccess);
+        }
+
+        // New tenant-owned rows get the current tenant automatically, so handlers never have
+        // to set TenantId by hand (the same idea as stamping CreatedById). Only a tenant-scoped
+        // request stamps; a platform request (SuperAdmin with no tenant) leaves it untouched —
+        // when SuperAdmin acts on a tenant, that tenant is the current one and gets stamped.
+        private void StampTenant()
+        {
+            if (!_filterByTenant) return;
+
+            foreach (var entry in ChangeTracker.Entries<BaseEntity>())
+            {
+                if (entry.State != EntityState.Added) continue;
+                if (PlatformGlobalTypes.Contains(entry.Entity.GetType())) continue;
+                if (entry.Entity.TenantId is null || entry.Entity.TenantId == Guid.Empty)
+                    entry.Entity.TenantId = _tenantId;
+            }
         }
 
         #region Full-text search projection

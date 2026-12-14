@@ -15,10 +15,10 @@ namespace Inventory_Management_System.Entities
         // can only work inside that one branch (used for staff).
         public int? BranchId { get; set; }
 
-        // Which organization this user belongs to. Null = platform user (SuperAdmin),
-        // not tied to any tenant. A value = this user belongs to that one tenant.
+        // TenantId comes from BaseEntity. For a User it means:
+        //   null  = platform user (SuperAdmin), not tied to any tenant;
+        //   value = this user belongs to that one tenant (Tenant Admin or employee).
         // Confirmed rule: a regular user belongs to at most ONE tenant, so one column is enough.
-        public Guid? TenantId { get; set; }
 
         // Navigation properties
         public Role Role { get; set; }

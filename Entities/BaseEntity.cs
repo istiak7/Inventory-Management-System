@@ -14,6 +14,14 @@ namespace Inventory_Management_System.Entities
         public int? CreatedById { get; set; }
         public int? UpdatedById { get; set; }
 
+        // Which tenant (organization) this row belongs to.
+        // Null = not yet assigned / platform-global row (e.g. SuperAdmin-owned, or a table
+        // that is shared by all tenants). For tenant-owned business tables this is filled
+        // automatically on save (see AppDbContext.StampTenant) and made required after backfill.
+        // It is nullable here so a single column fits every table; AppDbContext decides which
+        // tables are actually tenant-scoped (filtered + FK) and which stay global.
+        public Guid? TenantId { get; set; }
+
         // See EntityStatus: 0 = Active, 1 = InActive, 2 = Deleted.
         public int IsActive { get; set; } = (int)EntityStatus.Active;
 
