@@ -20,7 +20,15 @@ namespace Inventory_Management_System.Features.Users.Queries.GetUserById
                 // A Super Admin account can only be opened by a Super Admin (for anyone else it
                 // is "not found"). /me still works: it is the caller's own record.
                 var seesSuperAdmins = _currentUser.IsSuperAdmin;
-                var user = await _db.Users
+
+                // The caller's OWN record (/me) is read without the tenant filter. A Super Admin belongs
+                // to the platform, not to the tenant they are acting as, so under "X-Acting-Tenant" the
+                // filter would hide their own account and the app could not load. Safe: the id is the
+                // caller's own, taken from their token; any other id keeps the tenant filter on.
+                var isOwnRecord = _currentUser.UserId == request.Id;
+                var users = isOwnRecord ? _db.Users.IgnoreQueryFilters() : _db.Users;
+
+                var user = await users
                     .AsNoTracking()
                     .Where(u => u.Id == request.Id && u.IsActive != (int)EntityStatus.Deleted)
                     .Where(u => seesSuperAdmins || u.Role.Name != MenuActionAccess.SuperAdminRoleName)
@@ -51,7 +59,8 @@ namespace Inventory_Management_System.Features.Users.Queries.GetUserById
                 }
 
                 // Effective access = permissions the role grants + permissions given directly to the user.
-                var rolePermissionIds = await _db.RolePermissions
+                var rolePermissions = isOwnRecord ? _db.RolePermissions.IgnoreQueryFilters() : _db.RolePermissions;
+                var rolePermissionIds = await rolePermissions
                     .Where(rp => rp.RoleId == user.RoleId)
                     .Select(rp => rp.PermissionId)
                     .ToListAsync(cancellationToken);
