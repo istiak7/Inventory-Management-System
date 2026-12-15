@@ -14,7 +14,7 @@ namespace Inventory_Management_System.Features.Suppliers.Command.DeleteSupplier
         public async Task<Result> Handle(DeleteSupplierCommand request, CancellationToken cancellationToken)
         {
             var id = request.Id;
-            var entity = await _db.Suppliers.IgnoreQueryFilters()
+            var entity = await _db.Suppliers
                 .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
             if (entity is null) return Fail(404, "Supplier not found.");
 

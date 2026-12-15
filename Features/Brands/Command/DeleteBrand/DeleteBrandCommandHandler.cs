@@ -14,7 +14,7 @@ namespace Inventory_Management_System.Features.Brands.Command.DeleteBrand
         public async Task<Result> Handle(DeleteBrandCommand request, CancellationToken cancellationToken)
         {
             var id = request.Id;
-            var entity = await _db.Brands.IgnoreQueryFilters()
+            var entity = await _db.Brands
                 .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
             if (entity is null) return Fail(404, "Brand not found.");
 

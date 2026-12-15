@@ -14,7 +14,7 @@ namespace Inventory_Management_System.Features.Categories.Command.DeleteCategory
         public async Task<Result> Handle(DeleteCategoryCommand request, CancellationToken cancellationToken)
         {
             var id = request.Id;
-            var entity = await _db.ProductCategories.IgnoreQueryFilters()
+            var entity = await _db.ProductCategories
                 .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
             if (entity is null) return Fail(404, "Category not found.");
 

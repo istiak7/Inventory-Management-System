@@ -36,7 +36,61 @@ namespace Inventory_Management_System.Middleware
                     tenantContext.SetActingTenant(tenantId);
             }
 
+            // Fail closed (P-01b): a signed-in user who is not the platform SuperAdmin MUST belong to a
+            // tenant. A token without a tenant would otherwise turn every tenant filter off.
+            if (currentUser.IsAuthenticated && !currentUser.IsSuperAdmin && currentUser.TenantId is null)
+            {
+                await WriteForbiddenAsync(context, "Your account is not linked to an organization. Please contact support.");
+                return;
+            }
+
+            // Platform view is read-only (P-01a): the SuperAdmin must pick a tenant before changing
+            // tenant data. Otherwise a write runs with every tenant filter off (cross-tenant edits/deletes,
+            // and new rows saved with no tenant).
+            if (currentUser.IsAuthenticated
+                && currentUser.IsSuperAdmin
+                && tenantContext.EffectiveTenantId is null
+                && IsWrite(context.Request.Method)
+                && !IsPlatformWritePath(context.Request.Path))
+            {
+                await WriteForbiddenAsync(context, "Select a tenant in the header before changing data. Platform view is read-only.");
+                return;
+            }
+
             await next(context);
+        }
+
+        private static bool IsWrite(string method) =>
+            HttpMethods.IsPost(method) || HttpMethods.IsPut(method)
+            || HttpMethods.IsPatch(method) || HttpMethods.IsDelete(method);
+
+        // Writes that are platform-level by nature and so are allowed without a selected tenant:
+        // sign-in/out, tenant management, the global menu catalogue (tables with no TenantId),
+        // the SuperAdmin's own password, and the realtime hub handshake.
+        private static readonly string[] PlatformWritePrefixes =
+        [
+            "/login", "/refresh-token", "/logout", "/change-password", "/create-tenant", "/tenants",
+            "/create-menu", "/update-menu", "/delete-menu",
+            "/create-module", "/update-module", "/delete-module",
+            "/create-submodule", "/update-submodule", "/delete-submodule",
+            "/hubs",
+        ];
+
+        private static bool IsPlatformWritePath(PathString path) =>
+            PlatformWritePrefixes.Any(p => path.StartsWithSegments(p, StringComparison.OrdinalIgnoreCase)
+                                           || path.Value!.StartsWith(p, StringComparison.OrdinalIgnoreCase));
+
+        private static async Task WriteForbiddenAsync(HttpContext context, string message)
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            await context.Response.WriteAsJsonAsync(new
+            {
+                isSuccess = false,
+                statusCode = 403,
+                status = "Error",
+                message,
+                data = (object?)null,
+            });
         }
     }
 }

@@ -14,7 +14,7 @@ namespace Inventory_Management_System.Features.Categories.Command.DeleteSubCateg
         public async Task<Result> Handle(DeleteSubCategoryCommand request, CancellationToken cancellationToken)
         {
             var id = request.Id;
-            var entity = await _db.ProductSubCategories.IgnoreQueryFilters()
+            var entity = await _db.ProductSubCategories
                 .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
             if (entity is null) return Fail(404, "Sub-category not found.");
 

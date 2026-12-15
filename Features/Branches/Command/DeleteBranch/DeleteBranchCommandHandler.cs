@@ -14,7 +14,7 @@ namespace Inventory_Management_System.Features.Branches.Command.DeleteBranch
         public async Task<Result> Handle(DeleteBranchCommand request, CancellationToken cancellationToken)
         {
             var id = request.Id;
-            var entity = await _db.Branches.IgnoreQueryFilters()
+            var entity = await _db.Branches
                 .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
             if (entity is null) return Fail(404, "Warehouse not found.");
 

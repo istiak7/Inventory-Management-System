@@ -16,7 +16,7 @@ namespace Inventory_Management_System.Features.Products.Command.DeleteProduct
         public async Task<Result> Handle(DeleteProductCommand request, CancellationToken cancellationToken)
         {
             var id = request.Id;
-            var entity = await _db.Products.IgnoreQueryFilters()
+            var entity = await _db.Products
                 .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
             if (entity is null) return Fail(404, "Product not found.");
 

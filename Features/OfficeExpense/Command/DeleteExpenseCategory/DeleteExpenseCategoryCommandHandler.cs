@@ -14,7 +14,7 @@ namespace Inventory_Management_System.Features.OfficeExpense.Command.DeleteExpen
         public async Task<Result> Handle(DeleteExpenseCategoryCommand request, CancellationToken cancellationToken)
         {
             var id = request.Id;
-            var entity = await _db.ExpenseCategories.IgnoreQueryFilters()
+            var entity = await _db.ExpenseCategories
                 .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
             if (entity is null) return Fail(404, "Expense category not found.");
 

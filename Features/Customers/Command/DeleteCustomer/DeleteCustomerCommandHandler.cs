@@ -14,7 +14,7 @@ namespace Inventory_Management_System.Features.Customers.Command.DeleteCustomer
         public async Task<Result> Handle(DeleteCustomerCommand request, CancellationToken cancellationToken)
         {
             var id = request.Id;
-            var entity = await _db.Customers.IgnoreQueryFilters()
+            var entity = await _db.Customers
                 .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
             if (entity is null) return Fail(404, "Customer not found.");
 
