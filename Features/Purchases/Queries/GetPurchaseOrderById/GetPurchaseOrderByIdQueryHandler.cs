@@ -50,9 +50,10 @@ namespace Inventory_Management_System.Features.Purchases.Queries.GetPurchaseOrde
                             d.Status.ToString(),
                             d.ProductSerials.Where(s => s.Status != SerialStatus.Ordered).OrderBy(s => s.Id).Select(s => s.SerialNumber).ToList(),
                             d.ProductSerials.Where(s => s.Status == SerialStatus.Ordered).OrderBy(s => s.Id).Select(s => s.SerialNumber).ToList(),
-                            _dbContext.PurchaseReturnLines.IgnoreQueryFilters()
-                                .Where(l => l.SupplierPurchaseDetailsId == d.Id && l.PurchaseReturn.Status == ReturnStatus.Completed)
-                                .Sum(l => (int?)l.Quantity) ?? 0,
+                            // Filled in below, after the order is known to belong to this tenant. A nested
+                            // IgnoreQueryFilters() inside this projection would switch the tenant filter off
+                            // for the whole query and let any tenant read any order by id.
+                            0,
                             d.ProductSerials.Where(s => s.Status != SerialStatus.Ordered).OrderBy(s => s.Id)
                                 .Select(s => new PurchaseSerialState(s.SerialNumber, s.Status.ToString())).ToList()
                         )).ToList(),
@@ -70,6 +71,21 @@ namespace Inventory_Management_System.Features.Purchases.Queries.GetPurchaseOrde
                         Status = "Error",
                         Message = "Purchase order not found."
                     };
+
+                // Units already sent back, counted across every branch (a return may sit in another
+                // branch). Safe to bypass the filters here: only this order's own line ids are asked for.
+                var lineIds = purchase.Items.Select(i => i.Id).ToList();
+                var returned = await _dbContext.PurchaseReturnLines.IgnoreQueryFilters()
+                    .Where(l => lineIds.Contains(l.SupplierPurchaseDetailsId) && l.PurchaseReturn.Status == ReturnStatus.Completed)
+                    .GroupBy(l => l.SupplierPurchaseDetailsId)
+                    .Select(g => new { LineId = g.Key, Qty = g.Sum(l => l.Quantity) })
+                    .ToDictionaryAsync(x => x.LineId, x => x.Qty, cancellationToken);
+                purchase = purchase with
+                {
+                    Items = purchase.Items
+                        .Select(i => i with { ReturnedQuantity = returned.GetValueOrDefault(i.Id) })
+                        .ToList()
+                };
 
                 // Money released from this bill by earlier edits and still free (our advance with the
                 // supplier). An edit that grows the bill puts it back first.
