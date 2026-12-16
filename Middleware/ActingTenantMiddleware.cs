@@ -15,6 +15,7 @@ namespace Inventory_Management_System.Middleware
     public class ActingTenantMiddleware(RequestDelegate next)
     {
         public const string HeaderName = "X-Acting-Tenant";
+        public const string ActingTenantItemKey = "ActingTenantId";
 
         public async Task InvokeAsync(
             HttpContext context,
@@ -22,8 +23,13 @@ namespace Inventory_Management_System.Middleware
             ITenantContext tenantContext,
             IServiceScopeFactory scopeFactory)
         {
-            if (currentUser.IsSuperAdmin
-                && Guid.TryParse(context.Request.Headers[HeaderName].FirstOrDefault(), out var tenantId))
+            // A browser cannot set headers on the SignalR WebSocket handshake, so for the hub the
+            // acting tenant arrives as the "acting_tenant" query string instead (same validation).
+            var rawTenant = context.Request.Headers[HeaderName].FirstOrDefault();
+            if (string.IsNullOrEmpty(rawTenant) && context.Request.Path.StartsWithSegments("/hubs"))
+                rawTenant = context.Request.Query["acting_tenant"].FirstOrDefault();
+
+            if (currentUser.IsSuperAdmin && Guid.TryParse(rawTenant, out var tenantId))
             {
                 // Validate in a separate scope so the request-scoped AppDbContext is not created
                 // before we set the acting tenant (it must capture the tenant we select here).
@@ -33,7 +39,11 @@ namespace Inventory_Management_System.Middleware
                     .AnyAsync(t => t.Id == tenantId && t.Status == (int)EntityStatus.Active);
 
                 if (valid)
+                {
                     tenantContext.SetActingTenant(tenantId);
+                    // Lets the SignalR hub (which runs in its own scope) read the validated tenant.
+                    context.Items[ActingTenantItemKey] = tenantId;
+                }
             }
 
             // Fail closed (P-01b): a signed-in user who is not the platform SuperAdmin MUST belong to a
