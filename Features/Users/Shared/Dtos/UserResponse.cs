@@ -26,7 +26,11 @@ namespace Inventory_Management_System.Features.Users.Shared.Dtos
         int IsActive,
         DateTime CreatedAt,
         IReadOnlyList<PermissionResponse> Permissions,
-        IReadOnlyList<int> DirectPermissionIds
+        IReadOnlyList<int> DirectPermissionIds,
+        // The organization the user belongs to (null for the platform Super Admin). The app uses it
+        // so a new organization is not shown another company's built-in name (P-13).
+        Guid? TenantId = null,
+        string? TenantName = null
     );
 
     public sealed record PermissionResponse(

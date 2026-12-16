@@ -230,8 +230,7 @@ namespace Inventory_Management_System.Features.Customers.Command.CreateCustomerP
                 {
                     // All branches: the customer's debt is one debt, wherever it was made.
                     // What is left after all invoices are paid settles the opening balance.
-                    var openSales = await _dbContext.CustomerSales
-                        .IgnoreQueryFilters()
+                    var openSales = await _dbContext.AllBranches<CustomerSale>()
                         .Where(s => s.CustomerId == request.CustomerId && s.DueAmount > 0)
                         .OrderBy(s => s.SaleDate).ThenBy(s => s.Id)
                         .ToListAsync(cancellationToken);

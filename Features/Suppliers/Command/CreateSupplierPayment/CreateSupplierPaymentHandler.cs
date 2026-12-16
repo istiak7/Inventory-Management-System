@@ -228,8 +228,7 @@ namespace Inventory_Management_System.Features.Suppliers.Command.CreateSupplierP
                 {
                     // All branches: the supplier's account is one account.
                     // What is left after all orders are paid settles the opening balance.
-                    var openPurchases = await _dbContext.SupplierPurchases
-                        .IgnoreQueryFilters()
+                    var openPurchases = await _dbContext.AllBranches<SupplierPurchase>()
                         .Where(p => p.SupplierId == request.SupplierId
                                     && p.IsActive != (int)EntityStatus.Deleted
                                     && p.Status == PurchaseStatus.Approved

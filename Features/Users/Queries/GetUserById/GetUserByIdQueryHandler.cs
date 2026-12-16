@@ -43,6 +43,8 @@ namespace Inventory_Management_System.Features.Users.Queries.GetUserById
                         BranchName = u.Branch != null ? u.Branch.Name : null,
                         u.IsActive,
                         u.CreatedAt,
+                        u.TenantId,
+                        TenantName = u.Tenant != null ? u.Tenant.Name : null,
                         DirectPermissionIds = u.UserPermissions.Select(up => up.PermissionId).ToList()
                     })
                     .FirstOrDefaultAsync(cancellationToken);
@@ -86,7 +88,9 @@ namespace Inventory_Management_System.Features.Users.Queries.GetUserById
                     user.IsActive,
                     user.CreatedAt,
                     permissions,
-                    user.DirectPermissionIds);
+                    user.DirectPermissionIds,
+                    user.TenantId,
+                    user.TenantName);
 
                 return new Result
                 {

@@ -21,6 +21,21 @@ namespace Inventory_Management_System.Middleware
                 context.Response.ContentType = "application/json";
                 await context.Response.WriteAsync(response);
             }
+            catch (BadHttpRequestException ex)
+            {
+                // A missing or malformed query/route/body value (e.g. /get-customer-payments with no
+                // customerId) is the caller's mistake: answer 400 with a clear message, not 500 (P-12).
+                context.Response.StatusCode = ex.StatusCode is >= 400 and < 500 ? ex.StatusCode : StatusCodes.Status400BadRequest;
+                context.Response.ContentType = "application/json";
+                await context.Response.WriteAsync(JsonSerializer.Serialize(new
+                {
+                    isSuccess = false,
+                    statusCode = context.Response.StatusCode,
+                    status = "Error",
+                    message = ex.Message,
+                    data = (object?)null,
+                }));
+            }
             catch (Exception ex)
             {
                 // Logged with the request path so the cause can be found in "docker compose logs backend".
