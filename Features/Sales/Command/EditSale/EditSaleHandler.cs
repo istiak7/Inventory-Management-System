@@ -60,7 +60,7 @@ namespace Inventory_Management_System.Features.Sales.Command.EditSale
                 var newInvoice = request.InvoiceNumber?.Trim();
                 if (!string.IsNullOrEmpty(newInvoice) && newInvoice != sale.InvoiceNumber)
                 {
-                    if (await _dbContext.CustomerSales.IgnoreQueryFilters()
+                    if (await _dbContext.AllBranches<CustomerSale>()
                             .AnyAsync(s => s.InvoiceNumber == newInvoice && s.Id != sale.Id, cancellationToken))
                         return Error(409, $"Invoice number '{newInvoice}' already exists.");
                 }

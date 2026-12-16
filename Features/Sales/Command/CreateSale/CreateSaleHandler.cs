@@ -56,8 +56,7 @@ namespace Inventory_Management_System.Features.Sales.Command.CreateSale
             if (!string.IsNullOrWhiteSpace(request.InvoiceNumber))
             {
                 // Invoice numbers are unique across all branches, so check them all.
-                var taken = await _dbContext.CustomerSales
-                    .IgnoreQueryFilters()
+                var taken = await _dbContext.AllBranches<CustomerSale>()
                     .AnyAsync(s => s.InvoiceNumber == request.InvoiceNumber, cancellationToken);
                 if (taken)
                     return new Result
@@ -84,7 +83,7 @@ namespace Inventory_Management_System.Features.Sales.Command.CreateSale
                     await _dbContext.Database.ExecuteSqlInterpolatedAsync(
                         $"SELECT pg_advisory_xact_lock(hashtext({lockName}))", cancellationToken);
 
-                    var savedSaleId = await _dbContext.CustomerSales.IgnoreQueryFilters()
+                    var savedSaleId = await _dbContext.AllBranches<CustomerSale>()
                         .Where(s => s.IdempotencyKey == idempotencyKey)
                         .Select(s => (int?)s.Id)
                         .FirstOrDefaultAsync(cancellationToken);
@@ -450,7 +449,7 @@ namespace Inventory_Management_System.Features.Sales.Command.CreateSale
 
             if (quotation.ConvertedSaleId is int saleId)
             {
-                var invoice = await _dbContext.CustomerSales.IgnoreQueryFilters()
+                var invoice = await _dbContext.AllBranches<CustomerSale>()
                     .Where(s => s.Id == saleId)
                     .Select(s => s.InvoiceNumber)
                     .FirstOrDefaultAsync(cancellationToken);
@@ -479,7 +478,7 @@ namespace Inventory_Management_System.Features.Sales.Command.CreateSale
         private Task<string> GenerateInvoiceNumberAsync(DateTime saleDate, CreateSaleCommand request, CancellationToken cancellationToken) =>
             DocumentNumbers.NextAsync(
                 _dbContext,
-                _dbContext.CustomerSales.IgnoreQueryFilters().Select(s => s.InvoiceNumber),
+                _dbContext.AllBranches<CustomerSale>().Select(s => s.InvoiceNumber),
                 string.IsNullOrWhiteSpace(request.InvoicePrefix)
                     ? $"INV-{BusinessClock.ToLocal(saleDate).Year}-"
                     : request.InvoicePrefix,
@@ -489,7 +488,7 @@ namespace Inventory_Management_System.Features.Sales.Command.CreateSale
         // The saved sale in the shape create-sale answers with (used when a checkout key repeats).
         private async Task<SaleResponse?> LoadResponseAsync(int saleId, CancellationToken cancellationToken)
         {
-            var saved = await _dbContext.CustomerSales.IgnoreQueryFilters().AsNoTracking()
+            var saved = await _dbContext.AllBranches<CustomerSale>().AsNoTracking()
                 .Where(s => s.Id == saleId)
                 .Select(s => new
                 {

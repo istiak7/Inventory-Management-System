@@ -66,7 +66,7 @@ namespace Inventory_Management_System.Features.Purchases.Command.EditPurchaseOrd
 
                 var newInvoice = request.InvoiceNumber?.Trim();
                 if (!string.IsNullOrEmpty(newInvoice) && newInvoice != purchase.InvoiceNumber
-                    && await _dbContext.SupplierPurchases.IgnoreQueryFilters()
+                    && await _dbContext.AllBranches<SupplierPurchase>()
                         .AnyAsync(p => p.InvoiceNumber == newInvoice && p.Id != purchase.Id, cancellationToken))
                     return Error(409, $"Invoice number '{newInvoice}' already exists.");
 

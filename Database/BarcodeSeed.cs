@@ -7,7 +7,10 @@ namespace Inventory_Management_System.Database
     public static class BarcodeSeed
     {
         private const string TemplatesSeedName = "LabelTemplates.Defaults";
-        private const string IndexName = "UX_ProductVariants_Barcode_Lower";
+        // Per tenant (P-06): two tenants may sell the same manufacturer barcode. The old index
+        // "UX_ProductVariants_Barcode_Lower" was global; it is dropped when found.
+        private const string OldIndexName = "UX_ProductVariants_Barcode_Lower";
+        private const string IndexName = "UX_ProductVariants_Tenant_Barcode_Lower";
 
         // The first label templates, written once (SeedHistory). After that they belong to the
         // admins (Barcode & Label Settings) and are never overwritten.
@@ -51,7 +54,7 @@ namespace Inventory_Management_System.Database
             await db.SaveChangesAsync(cancellationToken);
         }
 
-        // One barcode = one product, whatever the letter case, enforced by the database too.
+        // One barcode = one product per tenant, whatever the letter case, enforced by the database too.
         // It is not an ordinary migration because an older database may already hold the same
         // barcode twice (nothing stopped that before); there the index cannot be made, the
         // application's own check still stops new duplicates, and this tries again on every
@@ -64,11 +67,12 @@ namespace Inventory_Management_System.Database
                 await db.Database.ExecuteSqlRawAsync($"""
                     DO $$
                     BEGIN
+                        DROP INDEX IF EXISTS "{OldIndexName}";
                         IF NOT EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname = current_schema() AND indexname = '{IndexName}')
                            AND NOT EXISTS (SELECT 1 FROM "ProductVariants" WHERE "Barcode" <> ''
-                                           GROUP BY lower("Barcode") HAVING count(*) > 1)
+                                           GROUP BY "TenantId", lower("Barcode") HAVING count(*) > 1)
                         THEN
-                            CREATE UNIQUE INDEX "{IndexName}" ON "ProductVariants" (lower("Barcode")) WHERE "Barcode" <> '';
+                            CREATE UNIQUE INDEX "{IndexName}" ON "ProductVariants" ("TenantId", lower("Barcode")) WHERE "Barcode" <> '';
                         END IF;
                     END $$;
                     """, cancellationToken);
@@ -76,7 +80,7 @@ namespace Inventory_Management_System.Database
 
                 var duplicates = await db.ProductVariants.AsNoTracking()
                     .Where(v => v.Barcode != "")
-                    .GroupBy(v => v.Barcode.ToLower())
+                    .GroupBy(v => new { v.TenantId, Barcode = v.Barcode.ToLower() })
                     .CountAsync(g => g.Count() > 1, cancellationToken);
                 if (duplicates > 0)
                     logger?.LogWarning(

@@ -62,7 +62,7 @@ namespace Inventory_Management_System.Features.Transfers.Shared
                     if (dupes.Count > 0)
                         return (null, Error(400, $"Duplicate serial numbers in this transfer: {string.Join(", ", dupes)}."));
 
-                    var availableCount = await db.ProductSerials.IgnoreQueryFilters().CountAsync(s =>
+                    var availableCount = await db.AllBranches<ProductSerial>().CountAsync(s =>
                         serials.Contains(s.SerialNumber) &&
                         s.ProductVariantId == variant.Id &&
                         s.BranchId == sourceBranchId &&
@@ -78,7 +78,7 @@ namespace Inventory_Management_System.Features.Transfers.Shared
                     if (quantity <= 0)
                         return (null, Error(400, $"A quantity greater than 0 is required for '{variant.Product.ProductName}' (SKU {variant.SKU})."));
 
-                    var stock = await db.Stocks.IgnoreQueryFilters().FirstOrDefaultAsync(s =>
+                    var stock = await db.AllBranches<Stock>().FirstOrDefaultAsync(s =>
                         s.BranchId == sourceBranchId && s.ProductVariantId == variant.Id, cancellationToken);
                     if (stock == null || stock.CurrentStock < quantity)
                         return (null, Error(400, $"Insufficient stock for '{variant.Product.ProductName}' (SKU {variant.SKU}) at the source branch: {stock?.CurrentStock ?? 0} on hand, {quantity} requested."));

@@ -83,7 +83,7 @@ namespace Inventory_Management_System.Features.SalesReturns.Command.CreateSalesR
                 var salesReturn = new SalesReturn
                 {
                     ReturnNumber = await DocumentNumbers.NextAsync(
-                        _dbContext, _dbContext.SalesReturns.IgnoreQueryFilters().Select(r => r.ReturnNumber),
+                        _dbContext, _dbContext.AllBranches<SalesReturn>().Select(r => r.ReturnNumber),
                         $"SR-{year}-", cancellationToken),
                     SaleId = sale.Id,
                     CustomerId = sale.CustomerId,

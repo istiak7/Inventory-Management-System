@@ -97,8 +97,7 @@ namespace Inventory_Management_System.Features.Purchases.Shared
         {
             if (serials.Count == 0) return [];
 
-            var query = db.ProductSerials
-                .IgnoreQueryFilters()
+            var query = db.AllBranches<ProductSerial>()
                 .Where(s => serials.Contains(s.SerialNumber));
 
             if (excludePurchaseId is int id)
@@ -145,8 +144,7 @@ namespace Inventory_Management_System.Features.Purchases.Shared
             var ids = detailIds.ToList();
             if (ids.Count == 0) return;
 
-            var pending = await db.ProductSerials
-                .IgnoreQueryFilters()
+            var pending = await db.AllBranches<ProductSerial>()
                 .Where(s => ids.Contains(s.SupplierPurchaseDetailsId) && s.Status == SerialStatus.Ordered)
                 .ToListAsync(ct);
 

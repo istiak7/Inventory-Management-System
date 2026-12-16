@@ -1,3 +1,4 @@
+using Inventory_Management_System.Entities;
 using Inventory_Management_System.Database;
 using Inventory_Management_System.Entities.Common;
 using Inventory_Management_System.Features.Pos.Shared;
@@ -35,7 +36,7 @@ namespace Inventory_Management_System.Features.Pos.Command.CreatePosSale
 
                 // A repeat of a checkout that already went through: answer with that sale.
                 // (Two requests arriving together are sorted out inside CreateSaleHandler.)
-                var savedSaleId = await _db.CustomerSales.IgnoreQueryFilters().AsNoTracking()
+                var savedSaleId = await _db.AllBranches<CustomerSale>().AsNoTracking()
                     .Where(s => s.IdempotencyKey == idempotencyKey)
                     .Select(s => (int?)s.Id)
                     .FirstOrDefaultAsync(cancellationToken);

@@ -65,7 +65,7 @@ namespace Inventory_Management_System.Features.Transfers.Command.ApproveStockTra
                         {
                             // IgnoreQueryFilters: a user at the destination branch must still see
                             // the source branch's units.
-                            var serial = await _dbContext.ProductSerials.IgnoreQueryFilters().FirstOrDefaultAsync(s =>
+                            var serial = await _dbContext.AllBranches<ProductSerial>().FirstOrDefaultAsync(s =>
                                 s.SerialNumber == serialNumber &&
                                 s.ProductVariantId == variant.Id &&
                                 s.BranchId == transfer.SourceBranchId &&
@@ -162,8 +162,7 @@ namespace Inventory_Management_System.Features.Transfers.Command.ApproveStockTra
 
             // IgnoreQueryFilters: a transfer touches two branches, but staff only "see" their own.
             // Without this the other branch's stock row looks missing and a duplicate is created.
-            var stock = await _dbContext.Stocks
-                .IgnoreQueryFilters()
+            var stock = await _dbContext.AllBranches<Stock>()
                 .FirstOrDefaultAsync(s => s.BranchId == branchId && s.ProductVariantId == variant.Id, cancellationToken);
 
             if (stock == null)

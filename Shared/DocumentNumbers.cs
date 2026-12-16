@@ -6,8 +6,9 @@ namespace Inventory_Management_System.Shared
 {
     /// <summary>
     /// Next automatic document number, e.g. "INV-2026-0042".
-    ///  - Looks at ALL branches (the number is unique across the company, but staff only "see"
-    ///    their own branch through the query filters).
+    ///  - Looks at ALL branches of the tenant (the number is unique across the company, but staff only "see"
+    ///    their own branch through the query filters). Callers pass AllBranches<T>(), so another
+    ///    tenant's numbers never count: every tenant has its own sequence.
     ///  - Only looks at numbers in the automatic format, so a hand-typed number like
     ///    "INV-2026-A7" cannot break the sequence.
     ///  - Two requests take turns (a database lock per prefix, held until the transaction ends),
@@ -22,8 +23,10 @@ namespace Inventory_Management_System.Shared
             CancellationToken cancellationToken,
             int digits = 4)
         {
+            // The lock and the sequence are per tenant: two tenants number independently (P-08).
+            var lockKey = $"{db.CurrentTenantId:N}|{prefix}";
             await db.Database.ExecuteSqlInterpolatedAsync(
-                $"SELECT pg_advisory_xact_lock(hashtext({prefix}))", cancellationToken);
+                $"SELECT pg_advisory_xact_lock(hashtext({lockKey}))", cancellationToken);
 
             var pattern = "^" + Regex.Escape(prefix) + "[0-9]+$";
 

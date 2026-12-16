@@ -101,6 +101,13 @@ namespace Inventory_Management_System.Features.Users.Command.CreateUsers
                     Data = new { user.Id }
                 };
             }
+            catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation })
+            {
+                // The email is unique across ALL tenants (shared login), but the pre-check above only
+                // sees this tenant. Answer exactly like an own-tenant duplicate so the response never
+                // reveals that another organization already uses the email (P-09).
+                return Fail(400, "A user with this email already exists");
+            }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error creating user");

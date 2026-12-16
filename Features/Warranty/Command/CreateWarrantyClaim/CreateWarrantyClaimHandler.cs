@@ -205,7 +205,7 @@ namespace Inventory_Management_System.Features.Warranty.Command.CreateWarrantyCl
         private Task<string> GenerateClaimNumberAsync(DateTime claimDate, CancellationToken cancellationToken) =>
             DocumentNumbers.NextAsync(
                 _dbContext,
-                _dbContext.WarrantyClaims.IgnoreQueryFilters().Select(c => c.ClaimNumber),
+                _dbContext.AllBranches<WarrantyClaim>().Select(c => c.ClaimNumber),
                 $"WC-{BusinessClock.ToLocal(claimDate).Year}-",
                 cancellationToken);
     }

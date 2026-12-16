@@ -79,8 +79,7 @@ namespace Inventory_Management_System.Features.PurchaseReturns.Command.CreatePur
                         var unknown = numbers.Except(rule.AvailableSerials).ToList();
                         if (unknown.Count > 0)
                             return Error(400, $"'{name}': these serial numbers are not in stock from this bill: {string.Join(", ", unknown)}.");
-                        serials = await _dbContext.ProductSerials
-                            .IgnoreQueryFilters()
+                        serials = await _dbContext.AllBranches<ProductSerial>()
                             .Where(s => s.SupplierPurchaseDetailsId == line.Id && numbers.Contains(s.SerialNumber))
                             .ToListAsync(cancellationToken);
                     }
@@ -104,7 +103,7 @@ namespace Inventory_Management_System.Features.PurchaseReturns.Command.CreatePur
                 var purchaseReturn = new PurchaseReturn
                 {
                     ReturnNumber = await DocumentNumbers.NextAsync(
-                        _dbContext, _dbContext.PurchaseReturns.IgnoreQueryFilters().Select(r => r.ReturnNumber),
+                        _dbContext, _dbContext.AllBranches<PurchaseReturn>().Select(r => r.ReturnNumber),
                         $"PR-{year}-", cancellationToken),
                     PurchaseId = purchase.Id,
                     SupplierId = purchase.SupplierId,

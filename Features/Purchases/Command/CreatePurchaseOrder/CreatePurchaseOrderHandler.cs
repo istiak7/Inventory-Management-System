@@ -51,8 +51,7 @@ namespace Inventory_Management_System.Features.Purchases.Command.CreatePurchaseO
             if (!string.IsNullOrWhiteSpace(request.InvoiceNumber))
             {
                 // Numbers are unique across all branches (and deleted orders keep theirs).
-                var taken = await _dbContext.SupplierPurchases
-                    .IgnoreQueryFilters()
+                var taken = await _dbContext.AllBranches<SupplierPurchase>()
                     .AnyAsync(p => p.InvoiceNumber == request.InvoiceNumber, cancellationToken);
                 if (taken)
                     return new Result
@@ -216,7 +215,7 @@ namespace Inventory_Management_System.Features.Purchases.Command.CreatePurchaseO
         private Task<string> GenerateInvoiceNumberAsync(DateTime purchaseDate, CancellationToken cancellationToken) =>
             DocumentNumbers.NextAsync(
                 _dbContext,
-                _dbContext.SupplierPurchases.IgnoreQueryFilters().Select(p => p.InvoiceNumber),
+                _dbContext.AllBranches<SupplierPurchase>().Select(p => p.InvoiceNumber),
                 $"PO-{BusinessClock.ToLocal(purchaseDate).Year}-",
                 cancellationToken);
     }

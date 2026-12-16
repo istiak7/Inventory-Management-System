@@ -41,7 +41,7 @@ namespace Inventory_Management_System.Features.Quotations.Command.CreateQuotatio
                 {
                     QuotationNumber = await DocumentNumbers.NextAsync(
                         _dbContext,
-                        _dbContext.Quotations.Select(q => q.QuotationNumber),
+                        _dbContext.AllBranches<Quotation>().Select(q => q.QuotationNumber),
                         $"QT-{quotationDate.Year}-",
                         cancellationToken),
                     CustomerId = customer!.Id,

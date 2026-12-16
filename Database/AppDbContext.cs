@@ -55,6 +55,16 @@ namespace Inventory_Management_System.Database
             _currentUserId = currentUser.UserId;
         }
 
+        // The tenant this context works for (null = platform view). Used for per-tenant locks.
+        public Guid? CurrentTenantId => _filterByTenant ? _tenantId : null;
+
+        // Every BRANCH of the current tenant, and nothing of any other tenant.
+        // Use this instead of IgnoreQueryFilters() when a rule must look across all branches
+        // (document numbers, uniqueness checks): IgnoreQueryFilters() also switches the tenant
+        // filter off, which let one tenant's numbers collide with, and reveal, another's (P-07/P-08).
+        public IQueryable<T> AllBranches<T>() where T : BaseEntity =>
+            Set<T>().IgnoreQueryFilters().Where(e => !_filterByTenant || e.TenantId == _tenantId);
+
         private static readonly ValueConverter<DateTime, DateTime> UtcConverter = new(
             v => v.Kind == DateTimeKind.Utc ? v
                : v.Kind == DateTimeKind.Local ? v.ToUniversalTime()

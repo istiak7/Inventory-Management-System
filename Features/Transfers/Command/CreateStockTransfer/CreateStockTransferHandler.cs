@@ -82,7 +82,7 @@ namespace Inventory_Management_System.Features.Transfers.Command.CreateStockTran
         private Task<string> GenerateReferenceAsync(DateTime date, CancellationToken cancellationToken) =>
             DocumentNumbers.NextAsync(
                 _dbContext,
-                _dbContext.StockTransfers.IgnoreQueryFilters().Select(t => t.Reference),
+                _dbContext.AllBranches<StockTransfer>().Select(t => t.Reference),
                 $"TR-{BusinessClock.ToLocal(date).Year}-",
                 cancellationToken);
     }
