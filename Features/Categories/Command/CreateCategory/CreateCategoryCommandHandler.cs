@@ -50,7 +50,8 @@ namespace Inventory_Management_System.Features.Categories.Command.CreateCategory
                     IsSuccess = true,
                     StatusCode = 201,
                     Status = "Success",
-                    Message = "Category created successfully"
+                    Message = "Category created successfully",
+                    Data = new { category.Id }
                 };
             }
             catch (Exception ex)

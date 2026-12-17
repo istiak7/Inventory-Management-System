@@ -45,7 +45,8 @@ namespace Inventory_Management_System.Features.Brands.Command.CreateBrand
                     IsSuccess = true,
                     StatusCode = 201,
                     Status = "Success",
-                    Message = "Brand created successfully"
+                    Message = "Brand created successfully",
+                    Data = new { brand.Id }
                 };
             }
             catch (Exception ex)
