@@ -68,7 +68,8 @@ namespace Inventory_Management_System.Features.Categories.Command.CreateSubCateg
                     IsSuccess = true,
                     StatusCode = 201,
                     Status = "Success",
-                    Message = "Sub-category created successfully"
+                    Message = "Sub-category created successfully",
+                    Data = new { subCategory.Id }
                 };
             }
             catch (Exception ex)
